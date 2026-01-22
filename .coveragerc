@@ -1,0 +1,22 @@
+[run]
+source = src
+omit =
+    */__pycache__/*
+    */venv/*
+    */env/*
+    */.venv/*
+    */tests/*
+    */test_*.py
+    */conftest.py
+    src/ui/*  # GUI components have lower coverage requirements
+
+[report]
+exclude_lines =
+    pragma: no cover
+    def __repr__
+    if self.debug:
+    if settings.DEBUG
+    raise AssertionError
+    raise NotImplementedError
+    if 0:
+    if __name__ == .__main__.:

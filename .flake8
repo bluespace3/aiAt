@@ -1,0 +1,31 @@
+[flake8]
+# 最大行长度（与 black 保持一致）
+max-line-length = 100
+
+# 忽略的文件和目录
+exclude =
+    .git,
+    __pycache__,
+    .pytest_cache,
+    build,
+    dist,
+    p*,
+    venv,
+    .venv,
+    .eggs,
+    *.egg,
+    .mypy_cache
+
+# 忽略的错误代码
+ignore =
+    # E203: 空格前放置冒号（与 black 兼容）
+    E203,
+    # W503: 二元运算符前换行（与 black 兼容）
+    W503,
+    # E501: 行过长（由 black 处理）
+    E501
+
+# 启用更多严格检查
+max-complexity = 15
+per-file-ignores =
+    __init__.py:F401

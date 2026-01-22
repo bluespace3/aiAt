@@ -1,0 +1,18 @@
+[
+  {
+    "role": "user",
+    "content": "测试"
+  },
+  {
+    "role": "assistant",
+    "content": "我收到了你的请求，但目前还在调试阶段，稍后会接入更强大的AI能力！"
+  },
+  {
+    "role": "user",
+    "content": "你好"
+  },
+  {
+    "role": "assistant",
+    "content": "你好！"
+  }
+]

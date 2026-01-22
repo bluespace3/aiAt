@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__github-copilot__get_me",
+      "mcp__github-copilot__create_repository"
+    ]
+  }
+}

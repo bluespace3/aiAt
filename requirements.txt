@@ -1,0 +1,33 @@
+# 核心依赖
+speechrecognition>=3.10.0
+vosk>=0.3.45
+pyttsx3>=2.90
+pillow>=10.0.0
+pytesseract>=0.3.10
+opencv-python>=4.8.0
+pystray>=0.19.5
+pynput>=1.7.6
+psutil>=5.9.0
+requests>=2.31.0
+
+# 大模型API支持
+openai>=1.12.0
+
+# 安全相关 - 已更新到最新稳定版本
+certifi>=2026.1.4
+cryptography>=46.0.3
+urllib3>=2.6.3
+
+# Windows特定依赖（可选）
+# pyHook>=1.5.1
+
+# Linux/Mac特定依赖（可选）
+# python-xlib>=0.31
+
+# 开发依赖
+pytest>=9.0.0
+pytest-cov>=4.1.0
+flake8>=7.0.0
+black>=24.0.0
+mypy>=1.8.0
+isort>=5.13.0
