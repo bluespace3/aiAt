@@ -102,8 +102,9 @@ class NVIDIAModel(ModelInterface):
         # 系统提示词
         self.system_prompt = self._get_default_system_prompt()
 
-        # 验证模型可用性
-        self._validate_model()
+        # 注释掉初始化时的模型验证，避免不必要的API调用
+        # 模型将在首次使用时进行验证
+        # self._validate_model()
 
         logger.info(
             f"NVIDIA模型初始化成功: {self.model_name}, "
