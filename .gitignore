@@ -29,8 +29,10 @@ venv/
 ENV/
 env/
 .venv/
-P*
-p*
+# Python 虚拟环境配置文件（但不包括源代码中的 .py 文件）
+pyvenv.cfg
+.Python
+*.egg-info/
 
 # ==================== IDE ====================
 .vscode/
