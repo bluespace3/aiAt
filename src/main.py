@@ -54,49 +54,35 @@ def main():
             logger.error("缺少必要权限，无法运行基本功能")
             sys.exit(1)
 
-        # 初始化模型
-        model_type = config_manager.get("model.type", "mock")
+        # 初始化模型 - 使用统一的配置加载器
+        from src.model.config_loader import model_config_loader
+
+        model_type = model_config_loader.get_model_type()
         model = None
 
-        if model_type == "nvidia":
-            try:
-                from src.model.model_factory import create_model
-                # 构建模型配置
-                model_config = {}
-                # 从配置中读取可选参数
-                if config_manager.get("model.model"):
-                    model_config["model"] = config_manager.get("model.model")
-                if config_manager.get("model.temperature"):
-                    model_config["temperature"] = config_manager.get("model.temperature")
-                if config_manager.get("model.max_tokens"):
-                    model_config["max_tokens"] = config_manager.get("model.max_tokens")
-                if config_manager.get("model.top_p"):
-                    model_config["top_p"] = config_manager.get("model.top_p")
+        try:
+            from src.model.model_factory import create_model
 
+            # 使用统一的配置接口获取模型配置
+            model_config = model_config_loader.get_model_config(model_type)
+
+            logger.info(f"正在初始化模型: {model_type}")
+            logger.debug(f"模型配置: {model_config}")
+
+            model = create_model(model_type, model_config)
+            logger.info(f"模型初始化成功: {model_type}")
+
+        except Exception as e:
+            logger.error(f"初始化 {model_type} 模型失败: {e}")
+            # 尝试重新加载配置（热插拔）
+            try:
+                logger.info("尝试重新加载配置...")
+                model_config_loader.reload_config()
+                model_config = model_config_loader.get_model_config(model_type)
                 model = create_model(model_type, model_config)
-                logger.info(f"模型初始化成功: {model_type}")
-
-            except Exception as e:
-                logger.error(f"初始化 {model_type} 模型失败: {e}")
-                # 尝试重新加载配置（热插拔）
-                try:
-                    from src.model.model_config import model_config_manager
-                    model_config_manager.reload_config()
-                    # 再次尝试
-                    model = create_model(model_type, model_config)
-                    logger.info(f"重新加载配置后模型初始化成功: {model_type}")
-                except Exception as retry_e:
-                    logger.warning(f"重试后仍然失败，使用 MockModel: {retry_e}")
-                    from src.model.mock_model import MockModel
-                    model = MockModel()
-        else:
-            # 非 NVIDIA 模型
-            try:
-                from src.model.model_factory import create_model
-                model = create_model(model_type)
-                logger.info(f"模型初始化成功: {model_type}")
-            except Exception as e:
-                logger.warning(f"初始化 {model_type} 模型失败: {e}，使用 MockModel")
+                logger.info(f"重新加载配置后模型初始化成功: {model_type}")
+            except Exception as retry_e:
+                logger.warning(f"重试后仍然失败，使用 MockModel: {retry_e}")
                 from src.model.mock_model import MockModel
                 model = MockModel()
 
