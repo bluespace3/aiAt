@@ -164,30 +164,29 @@ class ChatWindow:
             input_container,
             font=("Microsoft YaHei UI", 11),
             relief="solid",
-            bd=1,
+            bd=2,
             bg="#ffffff",
             fg="#333333",
             insertbackground="#333333"
         )
-        self.input_text.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=8)
+        self.input_text.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=5, padx=(0, 10))
         self.input_text.bind("<Return>", lambda e: self.send_message())
 
-        # 发送按钮
-        send_button = tk.Button(
+        # 发送按钮（使用更明显的样式）
+        self.send_button = tk.Button(
             input_container,
-            text="发送",
+            text="📤 发送",
             command=self.send_message,
-            font=("Microsoft YaHei UI", 10, "bold"),
-            bg="#4a90e2",
+            font=("Microsoft YaHei UI", 11, "bold"),
+            bg="#007ACC",
             fg="white",
-            relief="flat",
+            relief="raised",
+            bd=2,
             cursor="hand2",
-            padx=20,
-            pady=8
+            width=8,
+            height=1
         )
-        send_button.pack(side=tk.LEFT, padx=(10, 0))
-        send_button.bind("<Enter>", lambda e: send_button.config(bg="#357abd"))
-        send_button.bind("<Leave>", lambda e: send_button.config(bg="#4a90e2"))
+        self.send_button.pack(side=tk.LEFT)
 
         # 按钮区域
         button_frame = ttk.Frame(parent, style="Modern.TFrame")
