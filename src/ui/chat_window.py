@@ -152,31 +152,42 @@ class ChatWindow:
         self._configure_text_tags()
 
         # 输入区域
-        input_frame = ttk.Frame(parent, style="Modern.TFrame")
+        input_frame = ttk.Frame(parent)
         input_frame.pack(fill=tk.X, padx=10, pady=10)
+
+        # 输入框容器
+        input_container = ttk.Frame(input_frame)
+        input_container.pack(fill=tk.X, expand=True)
 
         # 输入框
         self.input_text = tk.Entry(
-            input_frame,
-            font=("Segoe UI", 11),
+            input_container,
+            font=("Microsoft YaHei UI", 11),
             relief="solid",
             bd=1,
             bg="#ffffff",
-            fg="#333333"
+            fg="#333333",
+            insertbackground="#333333"
         )
-        self.input_text.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 10))
+        self.input_text.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=8)
         self.input_text.bind("<Return>", lambda e: self.send_message())
-        self.input_text.bind("<FocusIn>", lambda e: self.input_text.config(bg="#f8f9fa"))
-        self.input_text.bind("<FocusOut>", lambda e: self.input_text.config(bg="#ffffff"))
 
         # 发送按钮
-        send_button = ttk.Button(
-            input_frame,
-            text="🚀 发送",
+        send_button = tk.Button(
+            input_container,
+            text="发送",
             command=self.send_message,
-            style="Modern.TButton"
+            font=("Microsoft YaHei UI", 10, "bold"),
+            bg="#4a90e2",
+            fg="white",
+            relief="flat",
+            cursor="hand2",
+            padx=20,
+            pady=8
         )
-        send_button.pack(side=tk.LEFT)
+        send_button.pack(side=tk.LEFT, padx=(10, 0))
+        send_button.bind("<Enter>", lambda e: send_button.config(bg="#357abd"))
+        send_button.bind("<Leave>", lambda e: send_button.config(bg="#4a90e2"))
 
         # 按钮区域
         button_frame = ttk.Frame(parent, style="Modern.TFrame")

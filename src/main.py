@@ -34,7 +34,6 @@ def main():
         from src.voice.voice_manager import VoiceManager
         from src.screen.screen_manager import ScreenManager
         from src.security.security_manager import SecurityManager
-        from src.utils.performance import PerformanceMonitor
 
         # 记录系统信息
         logger_manager.log_system_info()
@@ -54,12 +53,6 @@ def main():
         if not security_manager.can_run_basic_features():
             logger.error("缺少必要权限，无法运行基本功能")
             sys.exit(1)
-
-        # 初始化性能监控器
-        performance_monitor = PerformanceMonitor(config_manager.get_section("performance"))
-        performance_monitor.start_monitoring(
-            lambda metrics: logger_manager.log_performance_metrics(metrics)
-        )
 
         # 初始化模型
         model_type = config_manager.get("model.type", "mock")
