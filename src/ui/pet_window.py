@@ -27,6 +27,7 @@ class AIPetWindow:
 
         self.model = model
         self.tray_icon = None
+        self.qt_app = None  # PyQt6 QApplication 实例
 
         # 创建悬浮图标
         self.floating_icon = FloatingIcon(on_click_callback=self.open_chat)
@@ -39,18 +40,40 @@ class AIPetWindow:
 
     def open_chat(self):
         """打开聊天框"""
-        if self.chat_window is None or not self.chat_window.window.winfo_exists():
-            # 创建新的聊天框
-            self.chat_window = ChatWindow(self.root, self.model)
+        from .pyqt_chat_window import PyQtChatWindow
+        from PyQt6.QtWidgets import QApplication
 
-        # 显示聊天框并获取焦点
+        # 确保 QApplication 已创建（PyQt6 要求）
+        if not QApplication.instance():
+            # 创建 QApplication 实例（仅第一次需要）
+            self.qt_app = QApplication([])
+            # 启动 PyQt6 事件处理定时器
+            self.root.after(100, self._process_qt_events)
+        else:
+            # 使用已存在的 QApplication
+            self.qt_app = QApplication.instance()
+
+        if self.chat_window is None or not self.chat_window.isVisible():
+            # 使用 PyQt6 聊天窗口
+            self.chat_window = PyQtChatWindow(model=self.model)
+
+        # 显示窗口
         self.chat_window.show()
+        self.chat_window.raise_()
+        self.chat_window.activateWindow()
+
+    def _process_qt_events(self):
+        """处理 PyQt6 事件（在 Tkinter 事件循环中调用）"""
+        if self.qt_app:
+            self.qt_app.processEvents()
+        # 继续定时器
+        self.root.after(100, self._process_qt_events)
 
     def toggle_chat(self):
         """切换聊天框显示/隐藏"""
-        if self.chat_window is None or not self.chat_window.window.winfo_exists():
+        if self.chat_window is None or not self.chat_window.isVisible():
             self.open_chat()
-        elif self.chat_window.is_visible():
+        elif self.chat_window.isVisible():
             self.chat_window.hide()
         else:
             self.chat_window.show()

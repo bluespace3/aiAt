@@ -118,3 +118,6 @@ $RECYCLE.BIN/
 *.sqlite
 *.db
 *.sqlite3
+
+# ==================== 临时生成的脚本 ====================
+src/flet_chat_standalone.py

@@ -9,6 +9,8 @@ pystray>=0.19.5
 pynput>=1.7.6
 psutil>=5.9.0
 requests>=2.31.0
+PyQt6>=6.6.0
+flet>=0.21.0
 
 # 大模型API支持
 openai>=1.12.0

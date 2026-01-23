@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-常驻桌面AI宠物 - 主程序入口
+常驻桌面AI宠物 - 主程序入口 (混合模式: Tkinter悬浮图标 + Flet聊天窗口)
 """
 
 import os
 import sys
+import threading
+import subprocess
 from pathlib import Path
 
 # 添加项目根目录到Python路径（这样可以使用 src.xxx 的绝对导入）
@@ -22,18 +24,122 @@ from src.utils.logger import LoggerManager
 logger_manager = LoggerManager()
 logger = logger_manager.get_logger(__name__)
 
+
+class ChatWindowLauncher:
+    """Flet聊天窗口启动器"""
+
+    def __init__(self, model_config_loader):
+        self.model_config_loader = model_config_loader
+        self.is_chat_open = False
+        self.chat_process = None
+
+    def open_chat_window(self):
+        """打开Flet聊天窗口（使用独立进程）"""
+        if self.is_chat_open:
+            logger.info("聊天窗口已经打开，忽略重复打开请求")
+            return
+
+        try:
+            logger.info("开始创建Flet聊天窗口独立进程...")
+
+            # 获取当前Python解释器路径
+            python_executable = sys.executable
+            logger.info(f"Python解释器路径: {python_executable}")
+
+            # 构建Flet聊天窗口脚本路径
+            script_path = os.path.join(os.path.dirname(__file__), "flet_chat_standalone.py")
+            logger.info(f"Flet脚本路径: {script_path}")
+
+            # 创建独立的Flet聊天窗口脚本
+            self._create_standalone_script(script_path)
+            logger.info("Flet脚本创建成功")
+
+            # 使用subprocess启动独立进程
+            self.chat_process = subprocess.Popen([
+                python_executable,
+                script_path
+            ])
+            logger.info(f"Flet进程已启动，PID: {self.chat_process.pid}")
+
+            self.is_chat_open = True
+            logger.info("Flet聊天窗口已启动（独立进程）")
+
+        except Exception as e:
+            logger.error(f"Flet聊天窗口启动失败: {e}")
+
+    def _create_standalone_script(self, script_path):
+        """创建独立的Flet聊天窗口脚本"""
+        # 获取模型配置
+        model_type = self.model_config_loader.get_model_type()
+        model_config = self.model_config_loader.get_model_config(model_type)
+
+        # 构建脚本内容
+        script_content = f'''#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+独立的Flet聊天窗口 - 由混合模式主程序启动
+"""
+
+import sys
+import os
+from pathlib import Path
+
+# 获取当前脚本的绝对路径
+script_dir = Path(__file__).parent
+project_root = script_dir.parent.parent
+
+# 添加项目根目录到Python路径
+sys.path.insert(0, str(project_root))
+sys.path.insert(0, str(script_dir.parent))  # 添加src目录
+
+# 设置工作目录为项目根目录
+os.chdir(str(project_root))
+
+def main(page):
+    """Flet 主函数"""
+    try:
+        # 重建模型配置
+        from src.model.config_loader import model_config_loader
+        from src.model.model_factory import create_model
+
+        # 创建模型
+        model = create_model("{model_type}", {model_config})
+
+        # 启动Flet聊天窗口
+        from src.ui.flet_chat_window import FletChatWindow
+
+        chat_app = FletChatWindow(model, title="AI助手 - 聊天窗口")
+        chat_app.build(page)
+
+    except Exception as e:
+        print(f"独立Flet聊天窗口启动失败: {{e}}")
+        import traceback
+        traceback.print_exc()
+        import flet as ft
+        page.error = True
+
+if __name__ == "__main__":
+    import flet as ft
+    ft.run(main)  # 使用位置参数，不是 target
+'''
+
+        # 写入脚本文件
+        with open(script_path, 'w', encoding='utf-8') as f:
+            f.write(script_content)
+
+        logger.info(f"独立Flet脚本已写入: {script_path}")
+
+
 def main():
-    """主函数"""
-    logger.info("启动常驻桌面AI宠物应用")
+    """主函数 - 混合模式：悬浮图标 + Flet聊天窗口"""
+    logger.info("启动常驻桌面AI宠物应用 (混合模式)")
 
     try:
         # 导入核心模块（使用绝对导入）
         from src.config.config_manager import ConfigManager
-        from src.ui.pet_window import AIPetWindow
-        from src.model.mock_model import MockModel
-        from src.voice.voice_manager import VoiceManager
-        from src.screen.screen_manager import ScreenManager
-        from src.security.security_manager import SecurityManager
+        from src.ui.floating_icon import FloatingIcon
+        from src.model.config_loader import model_config_loader
+        from src.model.model_factory import create_model
 
         # 记录系统信息
         logger_manager.log_system_info()
@@ -46,23 +152,11 @@ def main():
             logger.warning("配置验证失败，使用默认配置")
             config_manager.reset_to_default()
 
-        # 初始化安全与隐私管理器
-        security_manager = SecurityManager(config_manager.get_section("security"))
-
-        # 检查基本权限
-        if not security_manager.can_run_basic_features():
-            logger.error("缺少必要权限，无法运行基本功能")
-            sys.exit(1)
-
-        # 初始化模型 - 使用统一的配置加载器
-        from src.model.config_loader import model_config_loader
-
+        # 初始化模型
         model_type = model_config_loader.get_model_type()
         model = None
 
         try:
-            from src.model.model_factory import create_model
-
             # 使用统一的配置接口获取模型配置
             model_config = model_config_loader.get_model_config(model_type)
 
@@ -86,32 +180,26 @@ def main():
                 from src.model.mock_model import MockModel
                 model = MockModel()
 
-        # 初始化AI宠物窗口（传入模型）
-        pet_window = AIPetWindow(model=model)
+        # 创建Flet聊天窗口启动器
+        chat_launcher = ChatWindowLauncher(model_config_loader)
 
-        # 初始化语音交互管理器
-        voice_manager = VoiceManager(config_manager.get_section("voice"))
+        # 初始化悬浮图标（点击打开Flet聊天窗口）
+        floating_icon = FloatingIcon(
+            on_click_callback=chat_launcher.open_chat_window
+        )
 
-        # 初始化屏幕感知管理器
-        screen_manager = ScreenManager(config_manager.get_section("screen"))
+        # 显示图标
+        floating_icon.show()
 
-        # 根据配置设置默认模式
-        default_mode = config_manager.get("mode.default_mode", "silent")
-        if default_mode == "companion":
-            from src.modes.companion_mode import CompanionMode
-            companion_mode = CompanionMode(model, pet_window, config_manager.get_section("mode"))
-            companion_mode.activate()
-        else:
-            from src.modes.silent_mode import SilentMode
-            silent_mode = SilentMode(model, pet_window, config_manager.get_section("mode"))
-            silent_mode.activate()
+        logger.info("混合模式启动成功：悬浮图标已显示，点击打开Flet聊天窗口")
 
-        # 启动应用
-        pet_window.run()
+        # 启动 Tkinter 主循环
+        floating_icon.root.mainloop()
 
     except Exception as e:
         logger.error(f"应用启动失败: {e}", exc_info=True)
         sys.exit(1)
+
 
 if __name__ == "__main__":
     main()

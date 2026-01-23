@@ -102,6 +102,8 @@ class ModelConfigLoader:
                 config["temperature"] = params.get("temperature")
                 config["max_tokens"] = params.get("max_tokens")
                 config["top_p"] = params.get("top_p")
+                config["enable_stream"] = params.get("enable_stream")
+                config["enable_thinking"] = params.get("enable_thinking")
 
         # 过滤 None 值
         config = {k: v for k, v in config.items() if v is not None}

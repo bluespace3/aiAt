@@ -66,7 +66,12 @@ class NVIDIAModel(ModelInterface):
         config_manager = model_config_manager
 
         # API 密钥配置
-        self.api_key = api_key or config_manager.get_api_key() or os.getenv("NVIDIA_API_KEY")
+        # 确保 api_key 是字符串，如果是字典或其他类型则回退到配置管理器
+        if isinstance(api_key, str) and api_key:
+            self.api_key = api_key
+        else:
+            self.api_key = config_manager.get_api_key() or os.getenv("NVIDIA_API_KEY")
+
         if not self.api_key:
             raise InitializationError(
                 "NVIDIAModel",
@@ -74,8 +79,8 @@ class NVIDIAModel(ModelInterface):
             )
 
         # 模型配置 - 支持热插拔
-        self.model_name = model or config_manager.get_chat_model()
-        self.base_url = base_url or config_manager.get_base_url()
+        self.model_name = model if isinstance(model, str) else config_manager.get_chat_model()
+        self.base_url = base_url if isinstance(base_url, str) else config_manager.get_base_url()
 
         # 从配置管理器获取参数，支持覆盖
         model_params = config_manager.get_model_params()
@@ -229,6 +234,22 @@ class NVIDIAModel(ModelInterface):
         if self.enable_thinking:
             extra_body["chat_template_kwargs"] = {"thinking": True}
 
+        # 打印调试信息
+        if isinstance(self.api_key, str) and len(self.api_key) > 16:
+            api_key_mask = f"{self.api_key[:8]}...{self.api_key[-8:]}"
+        else:
+            api_key_mask = f"{self.api_key}" if self.api_key else "None"
+        logger.info(f"=== API 调用调试信息 ===")
+        logger.info(f"模型: {self.model_name}")
+        logger.info(f"API密钥: {api_key_mask}")
+        logger.info(f"Base URL: {self.base_url}")
+        logger.info(f"Thinking: {self.enable_thinking}")
+        logger.info(f"Stream: {self.enable_stream}")
+        logger.info(f"Temperature: {self.temperature}")
+        logger.info(f"Max Tokens: {self.max_tokens}")
+        logger.info(f"Extra Body: {extra_body}")
+        logger.info(f"消息数量: {len(messages)}")
+
         response = self.client.chat.completions.create(
             model=self.model_name,
             messages=messages,
@@ -262,6 +283,8 @@ class NVIDIAModel(ModelInterface):
         if self.enable_thinking:
             extra_body["chat_template_kwargs"] = {"thinking": True}
 
+        logger.info(f"开始流式生成（模型: {self.model_name}）")
+
         stream = self.client.chat.completions.create(
             model=self.model_name,
             messages=messages,
@@ -284,7 +307,7 @@ class NVIDIAModel(ModelInterface):
                 reasoning = getattr(delta, 'reasoning_content', None)
                 if reasoning:
                     full_reasoning += reasoning
-                    callback("", reasoning)
+                    # 不发送reasoning到UI，避免刷屏
 
                 # 处理主要内容
                 if delta.content is not None:
@@ -294,6 +317,8 @@ class NVIDIAModel(ModelInterface):
 
                     # 流式输出延迟
                     time.sleep(ModelDefaults.NVIDIA_STREAM_DELAY)
+
+            logger.info(f"流式生成完成，输出长度: {len(full_content)} 字符")
 
         except Exception as e:
             logger.error(f"流式生成中断: {e}")
@@ -559,8 +584,8 @@ def create_nvidia_model(
     """
     config = config or {}
     return NVIDIAModel(
-        api_key=api_key,
-        model=model,
+        api_key=api_key or config.get("api_key"),
+        model=model or config.get("model"),
         base_url=config.get("base_url"),
         temperature=config.get("temperature"),
         max_tokens=config.get("max_tokens"),
