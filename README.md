@@ -1,203 +1,187 @@
-# 常驻桌面AI宠物
+# 桌面AI宠物应用
 
-一个常驻桌面的AI宠物应用，具备语音交互（听、说）、屏幕内容识别（读）能力，支持陪伴模式和静音模式。
+一个基于 Python 的桌面 AI 助手，具备语音交互、屏幕识别和智能对话能力，采用模块化架构支持多种AI模型后端。
 
-## 功能特性
+## 🚀 快速启动
 
-- **语音交互**: 支持语音指令识别（ASR）和语音反馈（TTS）
-- **屏幕感知**: 实时屏幕内容识别与分析（OCR + 规则引擎）
-- **双模式控制**:
-  - **陪伴模式**: 主动监控用户活动并提供智能反馈
-  - **静音模式**: 被动触发，通过唤醒词或鼠标操作激活
-- **本地化处理**: 所有数据在本地处理，不上传用户数据
-- **隐私安全**: 敏感信息过滤，权限控制
-- **可扩展架构**: 模块化设计，易于扩展和维护
+### Windows
+双击运行 `start.bat`
 
-## 技术栈
+### Linux/macOS
+```bash
+chmod +x start.sh
+./start.sh
+```
 
-- **主语言**: Python 3.8+
-- **语音处理**: SpeechRecognition + Vosk（离线模型）、pyttsx3
-- **屏幕识别**: Pytesseract + PIL.ImageGrab
-- **桌面交互**: Tkinter（透明窗口、动画效果）
-- **事件监听**: pynput（跨平台）
-- **系统工具**: psutil（性能监控）
-
-## 安装
-
-### 环境要求
-
-- Python 3.8+
-- Windows 10+ / macOS 10.15+ / Linux
-- 麦克风（用于语音交互）
-- Tesseract OCR引擎
-
-### 安装步骤
-
-1. **克隆项目**
-   ```bash
-   git clone https://github.com/your-username/desktop-ai-pet.git
-   cd desktop-ai-pet
-   ```
-
-2. **安装Python依赖**
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-3. **安装Tesseract OCR**
-   - **Windows**: 下载并安装 [Tesseract for Windows](https://github.com/UB-Mannheim/tesseract/wiki)
-   - **macOS**: `brew install tesseract`
-   - **Linux**: `sudo apt-get install tesseract-ocr`
-
-4. **（可选）安装Vosk离线语音模型**
-   ```bash
-   # 下载中文模型
-   mkdir -p models
-   wget https://alphacephei.com/vosk/models/vosk-model-small-zh-cn-0.22.zip
-   unzip vosk-model-small-zh-cn-0.22.zip -d models/
-   mv models/vosk-model-small-zh-cn-0.22 models/vosk-model-small-zh-cn-0.22
-   ```
-
-## 使用
-
-### 启动应用
-
+### 手动启动
 ```bash
 cd src
 python main.py
 ```
 
-### 模式切换
+## ✨ 主要特性
 
-- **默认模式**: 静音模式（需要唤醒词激活）
-- **切换到陪伴模式**: 在设置中更改默认模式，或点击UI中的"切换到陪伴模式"按钮
+### 核心功能
+- **🤖 AI 对话**：支持多种 AI 模型（NVIDIA、OpenAI、Ollama 等）
+  - ✅ 流式响应输出
+  - ✅ 上下文记忆管理
+  - ✅ 可插拔模型架构
+- **🎤 语音交互**：ASR 语音识别 + TTS 文字转语音
+- **👁️ 屏幕感知**：OCR 文字识别和屏幕内容分析
 
-### 唤醒词
+### 用户界面
+- **悬浮图标**：桌面常驻悬浮图标，支持拖拽移动
+- **Flet 聊天窗口**：现代化的聊天界面
+  - ✅ 实时流式输出
+  - ✅ Markdown 渲染支持（表格、代码块等）
+  - ✅ 美观的消息气泡样式
+  - ✅ 自适应窗口大小
+- **系统托盘**：后台运行，右键菜单快速操作
 
-默认唤醒词包括：
-- "小助手"
-- "你好"
-- "hello"
+### 技术特性
+- **模块化架构**：工厂模式 + 策略模式，易于扩展
+- **配置管理**：分层配置系统，支持热重载
+- **安全隐私**：本地数据处理，敏感信息过滤
+- **跨平台**：支持 Windows、Linux、macOS
 
-可以在设置中自定义唤醒词。
+## 📁 项目结构
 
-### 快捷操作
-
-- **双击AI宠物**: 切换模式
-- **右键AI宠物**: 显示上下文菜单
-- **系统托盘图标**: 右键显示菜单，支持显示/隐藏窗口
-
-## 配置
-
-配置文件位于 `src/config/settings.json`，支持以下配置项：
-
-### 语音配置
-```json
-"voice": {
-  "enabled": true,
-  "rate": 150,
-  "volume": 0.8,
-  "voice_id": 0,
-  "language": "zh-CN",
-  "energy_threshold": 300
-}
+```
+桌面助手/
+├── src/                    # 源代码目录
+│   ├── main.py            # 应用主入口
+│   ├── config/            # 配置管理模块
+│   ├── model/             # AI模型层（可插拔）
+│   ├── ui/                # 用户界面层
+│   │   ├── pet_window.py          # 主窗口（集成悬浮图标+聊天框）
+│   │   ├── floating_icon.py       # 悬浮图标组件
+│   │   ├── flet_chat_window.py    # Flet聊天窗口
+│   │   ├── chat_controller.py     # 聊天控制器
+│   │   └── tray_icon.py           # 系统托盘图标
+│   ├── voice/             # 语音交互层
+│   ├── screen/            # 屏幕感知层
+│   ├── security/          # 安全管理层
+│   ├── modes/             # 运行模式
+│   └── utils/             # 工具模块
+├── tests/                  # 测试用例目录
+├── config/                 # 配置文件目录
+├── CLAUDE.md              # Claude Code 开发指南
+├── requirements.txt       # Python依赖列表
+├── start.bat              # Windows启动脚本
+└── start.sh               # Linux/macOS启动脚本
 ```
 
-### 屏幕配置
-```json
-"screen": {
-  "ocr_enabled": true,
-  "auto_analyze": true,
-  "analysis_interval": 2.0,
-  "language": "chi_sim+eng"
-}
-```
+## ⚙️ 配置
 
-### 模式配置
-```json
-"mode": {
-  "default_mode": "silent",
-  "companion_sensitivity": "medium",
-  "wake_words": ["小助手", "你好", "hello"]
-}
-```
+编辑 `config/settings.json` 配置 AI 模型和其他设置。
 
-### 安全配置
+### 示例配置
 ```json
-"security": {
-  "local_processing_only": true,
-  "data_filter": {
-    "enabled": true,
-    "filter_password": true,
-    "filter_email": true,
-    "filter_phone": true
+{
+  "model": {
+    "type": "nvidia",
+    "model": "openai/gpt-oss-120b",
+    "api_key": "your-api-key",
+    "enable_stream": true
   }
 }
 ```
 
-## 目录结构
+## 🎯 使用方法
 
+1. **启动应用**：运行 `start.bat` 或 `start.sh`
+2. **打开聊天**：双击桌面悬浮图标
+3. **开始对话**：在聊天窗口中输入消息
+
+## 🔧 开发
+
+### 环境要求
+- Python 3.8+
+- Tesseract OCR 引擎（用于屏幕识别）
+
+### 安装依赖
+
+```bash
+# 创建虚拟环境（推荐）
+python -m venv .venv
+.venv\Scripts\activate  # Windows
+# source .venv/bin/activate  # Linux/macOS
+
+# 安装依赖
+pip install -r requirements.txt
 ```
-desktop-ai-pet/
-├── src/
-│   ├── main.py                # 主程序入口
-│   ├── voice/                 # 语音交互模块
-│   ├── screen/                # 屏幕感知模块
-│   ├── modes/                 # 双模式控制模块
-│   ├── model/                 # 大模型接口（可插拔）
-│   ├── ui/                    # 桌面交互界面
-│   ├── security/              # 安全与隐私模块
-│   ├── utils/                 # 工具函数
-│   └── config/                # 配置文件
-├── requirements.txt          # Python依赖
-├── README.md                 # 项目文档
-└── LICENSE                   # 许可证文件
+
+### 运行测试
+
+```bash
+# 运行所有测试
+pytest
+
+# 运行特定测试文件
+pytest tests/unit/test_config/test_config_manager.py
+
+# 运行带覆盖率报告的测试
+pytest --cov=src --cov-report=html
+
+# 运行特定标记的测试
+pytest -m unit          # 仅单元测试
+pytest -m integration   # 仅集成测试
+pytest -m "not gui"     # 排除GUI测试
 ```
 
-## 调试阶段说明
+### 代码检查与格式化
 
-当前版本为调试阶段，具有以下特点：
+```bash
+# 代码格式化 (black, 行长100)
+black src/ tests/
 
-1. **大模型接口**: 使用MockModel返回固定响应，不实际调用大模型
-2. **可插拔设计**: 预留Ollama等大模型集成接口，后续可无缝切换
-3. **本地处理**: 所有功能都在本地运行，无需网络连接（除可选的在线语音识别）
+# 导入排序 (isort)
+isort src/ tests/
 
-## 后续扩展
+# 代码检查 (flake8)
+flake8 src/ tests/
 
-- **大模型集成**: 接入Ollama等本地大模型
-- **多语言支持**: 扩展到更多语言的语音识别和合成
-- **情感识别**: 集成情感分析，提供更智能的交互体验
-- **3D宠物形象**: 使用现代3D引擎实现更生动的AI宠物形象
-- **插件系统**: 支持第三方开发者创建功能插件
+# 类型检查 (mypy)
+mypy src/
+```
 
-## 性能要求
+## 🤝 贡献指南
 
-- **延迟**: ≤500ms
-- **CPU占用**: <10%
-- **内存占用**: <2GB
+欢迎贡献！请遵循以下准则：
 
-## 安全与隐私
-
-- **数据本地化**: 所有语音、屏幕数据均在本地处理
-- **敏感信息过滤**: 自动屏蔽密码、账号等敏感内容
-- **权限控制**: 仅请求必要权限，用户可随时禁用
-
-## 许可证
-
-本项目采用 [MIT License](LICENSE)。
-
-## 贡献
-
-欢迎提交Issue和Pull Request！请确保遵循以下准则：
-
-1. 代码风格遵循PEP 8
+1. 代码风格遵循 PEP 8
 2. 添加必要的单元测试
 3. 更新相关文档
+4. 提交前运行测试确保通过
 
-## 致谢
+详细的开发指南请查看 [CLAUDE.md](CLAUDE.md)
 
-- [SpeechRecognition](https://github.com/Uberi/speech_recognition)
-- [pyttsx3](https://github.com/nateshmbhat/pyttsx3)
-- [Pytesseract](https://github.com/madmaze/pytesseract)
-- [Vosk](https://github.com/alphacep/vosk-api)
-- [pynput](https://github.com/moses-palmer/pynput)
+## 📝 更新日志
+
+### 2025-01-23
+- ✅ 修复 Flet Markdown 表格渲染问题
+- ✅ 实现自定义表格组件（Column + Row）
+- ✅ 恢复流式输出功能
+- ✅ 优化表格尺寸（根据列数动态调整）
+- ✅ 清理无关测试和调试文件
+- ✅ 统一入口文件为 `src/main.py`（混合模式）
+- ✅ 添加 CLAUDE.md 开发者指南
+- ✅ 优化项目文档结构
+
+### 近期重要更新
+- 🔧 统一模型配置管理，采用工厂模式实现可插拔架构
+- 🎨 完全重写输入区域布局，确保发送按钮可见
+- 🔒 移除硬编码的 API Key，增强安全性
+- 🐛 修复配置加载错误和模型初始化问题
+- 🧹 移除性能监控模块，优化代码结构
+
+## 🔐 安全与隐私
+
+- **本地处理优先**：所有数据优先在本地处理
+- **敏感信息过滤**：自动屏蔽密码、邮箱、手机号等敏感内容
+- **权限控制**：用户可完全控制数据访问权限
+- **开源透明**：代码完全开源，可自行审计
+
+## 📄 许可证
+
+详见 LICENSE 文件
