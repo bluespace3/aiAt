@@ -536,51 +536,6 @@ class ChatWindow:
         self.chat_display.config(state='normal')
         self.chat_display.delete(1.0, tk.END)
         self.chat_display.config(state='disabled')
-
-    def _render_markdown_content(self, content):
-        """
-        渲染Markdown内容到Text组件
-
-        Args:
-            content: Markdown格式的文本内容
-        """
-        if not content:
-            return
-
-        # 简单的Markdown解析（支持代码块、粗体、斜体、链接）
-        lines = content.split('\n')
-        current_line = 0
-
-        while current_line < len(lines):
-            line = lines[current_line]
-
-            # 处理代码块
-            if line.strip().startswith('```'):
-                # 找到代码块结束
-                code_lines = []
-                current_line += 1
-                while current_line < len(lines) and not lines[current_line].strip().startswith('```'):
-                    code_lines.append(lines[current_line])
-                    current_line += 1
-
-                if code_lines:
-                    code_content = '\n'.join(code_lines)
-                    self.chat_display.insert(tk.END, f"\n{code_content}\n", "code")
-
-                # 跳过结束标记
-                if current_line < len(lines):
-                    current_line += 1
-                continue
-
-            # 处理普通行
-            if line.strip():
-                # 这里可以添加更复杂的Markdown解析
-                # 目前先直接插入文本
-                self.chat_display.insert(tk.END, line + "\n")
-            else:
-                self.chat_display.insert(tk.END, "\n")
-
-            current_line += 1
         self.chat_history = []
         self._add_welcome_message()
 
