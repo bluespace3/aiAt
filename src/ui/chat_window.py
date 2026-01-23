@@ -151,53 +151,52 @@ class ChatWindow:
         # 配置文本标签样式
         self._configure_text_tags()
 
-        # 输入区域
-        input_frame = ttk.Frame(parent)
+        # 输入区域 - 使用简单直接的布局
+        input_frame = tk.Frame(parent, bg="#f0f0f0", bd=2, relief="groove")
         input_frame.pack(fill=tk.X, padx=10, pady=10)
-
-        # 输入框容器
-        input_container = ttk.Frame(input_frame)
-        input_container.pack(fill=tk.X, expand=True)
 
         # 输入框
         self.input_text = tk.Entry(
-            input_container,
+            input_frame,
             font=("Microsoft YaHei UI", 11),
             relief="solid",
-            bd=2,
-            bg="#ffffff",
-            fg="#333333",
-            insertbackground="#333333"
+            bd=1,
+            bg="white",
+            fg="black"
         )
-        self.input_text.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=5, padx=(0, 10))
+        self.input_text.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=5, pady=5, ipady=3)
         self.input_text.bind("<Return>", lambda e: self.send_message())
 
-        # 发送按钮（使用更明显的样式）
+        # 发送按钮 - 明显可见
         self.send_button = tk.Button(
-            input_container,
-            text="📤 发送",
+            input_frame,
+            text="发送 >>",
             command=self.send_message,
             font=("Microsoft YaHei UI", 11, "bold"),
-            bg="#007ACC",
+            bg="#0066cc",
             fg="white",
             relief="raised",
-            bd=2,
-            cursor="hand2",
-            width=8,
-            height=1
+            bd=3,
+            width=10,
+            padx=10,
+            pady=5
         )
-        self.send_button.pack(side=tk.LEFT)
+        self.send_button.pack(side=tk.RIGHT, padx=5, pady=5)
 
         # 按钮区域
-        button_frame = ttk.Frame(parent, style="Modern.TFrame")
+        button_frame = tk.Frame(parent, bg="#f0f0f0")
         button_frame.pack(fill=tk.X, padx=10, pady=(0, 10))
 
         # 清空对话按钮
-        clear_button = ttk.Button(
+        clear_button = tk.Button(
             button_frame,
-            text="🗑️ 清空对话",
+            text="清空对话",
             command=self.clear_chat,
-            style="Modern.TButton"
+            font=("Microsoft YaHei UI", 9),
+            bg="#666666",
+            fg="white",
+            relief="raised",
+            bd=2
         )
         clear_button.pack(side=tk.RIGHT)
 
