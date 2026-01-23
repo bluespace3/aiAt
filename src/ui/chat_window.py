@@ -233,40 +233,61 @@ class ChatWindow:
         ttk.Label(parent, text="大模型设置", font=("Arial", 12, "bold"))\
             .pack(anchor=tk.W, padx=10, pady=(20, 5))
 
+        # 从配置文件动态加载模型列表
+        try:
+            from ..model.config_loader import model_config_loader
+            available_models = model_config_loader._model_config_manager.get_available_models()
+            default_chat_model = model_config_loader._model_config_manager.get_chat_model()
+            default_vision_model = model_config_loader._model_config_manager.get_vision_model()
+        except Exception:
+            # 如果加载失败，使用默认值
+            available_models = [
+                "openai/gpt-oss-120b",
+                "z-ai/glm4.7",
+                "deepseek-ai/deepseek-v3.2",
+                "deepseek-ai/deepseek-r1",
+                "meta/llama-3.1-8b-instruct",
+                "meta/llama-3.2-90b-vision-instruct",
+                "moonshotai/kimi-k2-instruct"
+            ]
+            default_chat_model = "openai/gpt-oss-120b"
+            default_vision_model = "moonshotai/kimi-k2-instruct"
+
         # 聊天模型选择
         ttk.Label(parent, text="聊天模型:").pack(anchor=tk.W, padx=10)
         chat_model_var = tk.StringVar()
         chat_model_combo = ttk.Combobox(
             parent,
             textvariable=chat_model_var,
-            values=[
-                "z-ai/glm4.7",
-                "deepseek-ai/deepseek-v3.2",
-                "deepseek-ai/deepseek-r1",
-                "meta/llama-3.1-8b-instruct",
-                "meta/llama-3.2-90b-vision-instruct"
-            ],
+            values=available_models,
             state="readonly",
-            width=30
+            width=40
         )
         chat_model_combo.pack(anchor=tk.W, padx=10, pady=5)
-        chat_model_combo.set("z-ai/glm4.7")
+        if default_chat_model in available_models:
+            chat_model_combo.set(default_chat_model)
+        elif available_models:
+            chat_model_combo.set(available_models[0])
 
-        # 视觉模型选择
+        # 视觉模型选择（只显示支持视觉的模型）
+        vision_models = [m for m in available_models if 'vision' in m.lower() or 'kimi' in m.lower()]
+        if not vision_models:
+            vision_models = available_models
+
         ttk.Label(parent, text="视觉模型:").pack(anchor=tk.W, padx=10)
         vision_model_var = tk.StringVar()
         vision_model_combo = ttk.Combobox(
             parent,
             textvariable=vision_model_var,
-            values=[
-                "moonshotai/kimi-k2-instruct",
-                "meta/llama-3.2-90b-vision-instruct"
-            ],
+            values=vision_models,
             state="readonly",
-            width=30
+            width=40
         )
         vision_model_combo.pack(anchor=tk.W, padx=10, pady=5)
-        vision_model_combo.set("moonshotai/kimi-k2-instruct")
+        if default_vision_model in vision_models:
+            vision_model_combo.set(default_vision_model)
+        elif vision_models:
+            vision_model_combo.set(vision_models[0])
 
         # 模型参数
         ttk.Label(parent, text="模型参数", font=("Arial", 12, "bold"))\

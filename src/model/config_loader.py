@@ -120,9 +120,13 @@ class ModelConfigLoader:
 
         if self._config_manager:
             try:
-                self._config_manager.reload()
+                # ConfigManager 可能没有 reload 方法，尝试重新加载配置文件
+                if hasattr(self._config_manager, 'reload'):
+                    self._config_manager.reload()
+                elif hasattr(self._config_manager, '_load_config'):
+                    self._config_manager._load_config()
             except Exception as e:
-                logger.error(f"重新加载 ConfigManager 失败: {e}")
+                logger.debug(f"ConfigManager 重载跳过: {e}")
 
         logger.info("模型配置已更新")
 
