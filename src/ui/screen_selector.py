@@ -119,8 +119,14 @@ class ScreenSelector:
             canvas.bind('<B1-Motion>', self._on_mouse_drag)
             canvas.bind('<ButtonRelease-1>', lambda e: self._on_mouse_up(e, root, canvas))
 
-            # 绑定键盘事件（ESC取消）
-            root.bind('<Escape>', lambda e: root.destroy())
+            # 绑定键盘事件（ESC取消）- 同时绑定到root和canvas
+            def on_escape(event):
+                logger.info("用户按ESC取消选择")
+                root.quit()
+
+            root.bind('<Escape>', on_escape)
+            canvas.bind('<Escape>', on_escape)
+            canvas.focus_set()  # 确保canvas可以获得键盘焦点
 
             # 显示提示文字
             self._show_instruction(canvas, screen_width, screen_height)
@@ -216,12 +222,22 @@ class ScreenSelector:
         # 检查最小尺寸
         if (x2 - x1) < self.min_size or (y2 - y1) < self.min_size:
             logger.info("选择区域太小，已取消")
-            root.destroy()
+            root.quit()  # 使用quit()而不是destroy()
             return
 
-        # 关闭选择窗口
-        root.destroy()
+        # 先关闭选择窗口（立即退出主循环）
+        root.quit()
 
+        # 在新线程中执行截图（避免阻塞窗口关闭）
+        import threading
+        threading.Thread(
+            target=self._do_screenshot,
+            args=(x1, y1, x2, y2),
+            daemon=True
+        ).start()
+
+    def _do_screenshot(self, x1, y1, x2, y2):
+        """执行截图（在后台线程中）"""
         # 截图
         try:
             # 获取保存的DPI缩放因子
