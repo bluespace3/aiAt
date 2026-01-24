@@ -60,22 +60,28 @@ class ScreenSelector:
             screen_width = root.winfo_screenwidth()
             screen_height = root.winfo_screenheight()
 
-            # Windows高DPI支持：尝试获取系统DPI缩放比例
+            # 获取实际物理屏幕尺寸（用于DPI调试）
             try:
-                from ctypes import windll
-                user32 = windll.user32
-                hdc = user32.GetDC(0)
-                LOGPIXELSX = 88
-                dpi = windll.gdi32.GetDeviceCaps(hdc, LOGPIXELSX)
-                scale_factor = dpi / 96.0  # 96是标准DPI
-                logger.info(f"系统DPI: {dpi}, 缩放比例: {scale_factor:.2f}")
-                user32.ReleaseDC(0, hdc)
-            except Exception as e:
-                logger.warning(f"无法获取DPI信息: {e}")
-                scale_factor = 1.0
+                import ctypes
+                user32 = ctypes.windll.user32
+                # 获取物理屏幕尺寸（像素）
+                physical_width = user32.GetSystemMetrics(0)  # SM_CXSCREEN
+                physical_height = user32.GetSystemMetrics(1)  # SM_CYSCREEN
+                logger.info(f"逻辑屏幕: {screen_width}x{screen_height}, 物理屏幕: {physical_width}x{physical_height}")
 
-            # 保存缩放比例供后续使用
-            self._scale_factor = scale_factor
+                # 计算实际的缩放比例
+                if physical_width > 0 and screen_width > 0:
+                    real_scale = physical_width / screen_width
+                    logger.info(f"检测到的实际缩放比例: {real_scale:.2f}")
+                else:
+                    real_scale = 1.0
+            except Exception as e:
+                logger.warning(f"无法获取物理屏幕尺寸: {e}")
+                real_scale = 1.0
+
+            # 保存缩放比例（暂时不使用，先测试原始坐标）
+            self._scale_factor = 1.0
+            logger.info(f"使用原始坐标（不缩放），Tkinter坐标: {screen_width}x{screen_height}")
 
             root.geometry(f"{screen_width}x{screen_height}")
             root.attributes('-fullscreen', True)
@@ -203,25 +209,14 @@ class ScreenSelector:
 
         # 截图
         try:
-            # 获取DPI缩放比例（如果在__init__中未获取，使用默认值）
-            scale_factor = getattr(self, '_scale_factor', 1.0)
-
-            # 应用DPI缩放调整坐标
-            if scale_factor != 1.0:
-                logger.info(f"应用DPI缩放: {scale_factor:.2f}")
-                # Tkinter的坐标是逻辑坐标，需要转换为物理坐标
-                x1 = int(x1 * scale_factor)
-                y1 = int(y1 * scale_factor)
-                x2 = int(x2 * scale_factor)
-                y2 = int(y2 * scale_factor)
-
+            # 暂时不使用缩放，使用原始坐标进行测试
             bbox = (x1, y1, x2, y2)
-            logger.info(f"准备截图: 区域 {bbox} (已应用DPI缩放)")
+            logger.info(f"截图坐标: {bbox}")
 
-            # 截取选定区域（不包含多显示器）
+            # 截取选定区域
             screenshot = ImageGrab.grab(
                 bbox=bbox,
-                all_screens=False  # 只截取主屏幕的选定区域
+                all_screens=False
             )
 
             # 转换为 bytes
@@ -233,11 +228,11 @@ class ScreenSelector:
             # 验证截图尺寸
             actual_size = screenshot.size
             expected_size = (x2 - x1, y2 - y1)
-            logger.info(f"截图成功: 区域 {bbox}, 实际尺寸: {actual_size}, 期望尺寸: {expected_size}, 大小 {len(image_data)} bytes")
+            logger.info(f"截图成功: bbox={bbox}, 实际尺寸={actual_size}, 期望尺寸={expected_size}")
 
             # 验证截图尺寸是否正确
             if actual_size != expected_size:
-                logger.warning(f"截图尺寸不匹配！可能包含额外内容")
+                logger.error(f"截图尺寸不匹配！实际={actual_size}, 期望={expected_size}")
 
             # 保存截图到调试目录
             import tempfile
