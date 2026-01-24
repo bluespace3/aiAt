@@ -56,9 +56,26 @@ class ScreenSelector:
             # 创建 tkinter 根窗口
             root = tk.Tk()
 
-            # 全屏设置
+            # 获取屏幕信息
             screen_width = root.winfo_screenwidth()
             screen_height = root.winfo_screenheight()
+
+            # Windows高DPI支持：尝试获取系统DPI缩放比例
+            try:
+                from ctypes import windll
+                user32 = windll.user32
+                hdc = user32.GetDC(0)
+                LOGPIXELSX = 88
+                dpi = windll.gdi32.GetDeviceCaps(hdc, LOGPIXELSX)
+                scale_factor = dpi / 96.0  # 96是标准DPI
+                logger.info(f"系统DPI: {dpi}, 缩放比例: {scale_factor:.2f}")
+                user32.ReleaseDC(0, hdc)
+            except Exception as e:
+                logger.warning(f"无法获取DPI信息: {e}")
+                scale_factor = 1.0
+
+            # 保存缩放比例供后续使用
+            self._scale_factor = scale_factor
 
             root.geometry(f"{screen_width}x{screen_height}")
             root.attributes('-fullscreen', True)
@@ -186,9 +203,20 @@ class ScreenSelector:
 
         # 截图
         try:
-            # 使用 PIL ImageGrab 截图
+            # 获取DPI缩放比例（如果在__init__中未获取，使用默认值）
+            scale_factor = getattr(self, '_scale_factor', 1.0)
+
+            # 应用DPI缩放调整坐标
+            if scale_factor != 1.0:
+                logger.info(f"应用DPI缩放: {scale_factor:.2f}")
+                # Tkinter的坐标是逻辑坐标，需要转换为物理坐标
+                x1 = int(x1 * scale_factor)
+                y1 = int(y1 * scale_factor)
+                x2 = int(x2 * scale_factor)
+                y2 = int(y2 * scale_factor)
+
             bbox = (x1, y1, x2, y2)
-            logger.info(f"准备截图: 区域 {bbox}")
+            logger.info(f"准备截图: 区域 {bbox} (已应用DPI缩放)")
 
             # 截取选定区域（不包含多显示器）
             screenshot = ImageGrab.grab(
@@ -210,6 +238,22 @@ class ScreenSelector:
             # 验证截图尺寸是否正确
             if actual_size != expected_size:
                 logger.warning(f"截图尺寸不匹配！可能包含额外内容")
+
+            # 保存截图到调试目录
+            import tempfile
+            import os
+            debug_dir = os.path.join(tempfile.gettempdir(), "aiat_screenshots")
+            os.makedirs(debug_dir, exist_ok=True)
+
+            # 生成文件名（带时间戳）
+            import time
+            timestamp = time.strftime("%Y%m%d_%H%M%S")
+            debug_filename = f"screenshot_{timestamp}_bbox{bbox}.png"
+            debug_path = os.path.join(debug_dir, debug_filename)
+
+            # 保存图片
+            screenshot.save(debug_path, format='PNG')
+            logger.info(f"调试图片已保存: {debug_path}")
 
             # 调用回调
             if self.on_select_callback:

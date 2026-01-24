@@ -38,7 +38,6 @@ class VisionModel(ModelInterface):
 
     # 支持的视觉模型列表
     SUPPORTED_VISION_MODELS = [
-        "openai/gpt-oss-120b",
         "meta/llama-3.2-90b-vision-instruct",
     ]
 
@@ -333,27 +332,21 @@ class VisionModel(ModelInterface):
         additional_context: str
     ) -> str:
         """构建视觉分析提示词"""
-        prompt_parts = ["请分析以下屏幕内容："]
+        prompt_parts = []
 
         if text:
-            prompt_parts.append(f"\n识别到的文本内容：\n{text[:2000]}")
+            prompt_parts.append(f"以下是图片中识别到的文本内容：\n{text[:2000]}\n")
+        else:
+            prompt_parts.append("请仔细查看这张图片。\n")
 
-        if ui_elements:
-            prompt_parts.append(f"\n检测到的UI元素：{', '.join(ui_elements)}")
+        prompt_parts.append("请按以下格式回复（使用Markdown格式）：\n")
+        prompt_parts.append("## 识别内容\n")
+        prompt_parts.append("请列出你在图片中看到的所有文字内容（包括按钮、标题、正文等）。\n\n")
+        prompt_parts.append("## AI 回复\n")
+        prompt_parts.append("请描述图片的内容，并给出你的理解和建议。\n")
 
         if additional_context:
-            prompt_parts.append(f"\n补充信息：\n{additional_context}")
-
-        prompt_parts.append("\n请以JSON格式返回分析结果（注意不要使用Markdown代码块）")
-        prompt_parts.append(
-            "{"
-            "\n  \"scene_type\": \"场景类型(game/video/browser/document/chat/code/other)\""
-            "\n  \"summary\": \"简短总结\""
-            "\n  \"ui_elements\": [\"UI元素列表\"]"
-            "\n  \"key_info\": {\"关键\": \"值\"}"
-            "\n  \"suggested_action\": \"具体建议\""
-            "\n}"
-        )
+            prompt_parts.append(f"\n补充信息：{additional_context}\n")
 
         return "".join(prompt_parts)
 
@@ -364,44 +357,59 @@ class VisionModel(ModelInterface):
         ui_elements: List[str]
     ) -> Dict[str, Any]:
         """解析视觉分析响应"""
-        # 尝试解析JSON
         try:
-            import json
+            # 尝试解析Markdown格式
             clean_response = response_text.strip()
 
-            # 清理Markdown代码块
-            if clean_response.startswith("```json"):
-                clean_response = clean_response[7:]
-            elif clean_response.startswith("```"):
-                clean_response = clean_response[3:]
-            if clean_response.endswith("```"):
-                clean_response = clean_response[:-3]
-            clean_response = clean_response.strip()
+            # 尝试提取"识别内容"和"AI回复"部分
+            detected_text = ""
+            ai_reply = ""
 
-            result = json.loads(clean_response)
+            if "## 识别内容" in clean_response:
+                parts = clean_response.split("## AI 回复")
+                if len(parts) >= 2:
+                    # 提取识别内容
+                    content_part = parts[0]
+                    if "## 识别内容" in content_part:
+                        detected_text = content_part.split("## 识别内容")[1].strip()
+                    # 提取AI回复
+                    ai_reply = parts[1].strip()
+                else:
+                    # 只有识别内容部分
+                    if "## 识别内容" in clean_response:
+                        detected_text = clean_response.split("## 识别内容")[1].strip()
+                    ai_reply = clean_response
+            else:
+                # 没有明确分隔，整个作为AI回复
+                detected_text = text or ""
+                ai_reply = clean_response
 
-            # 确保结果包含必要字段
-            if "scene_type" not in result:
-                result["scene_type"] = self._infer_scene_type(text)
-            if "summary" not in result:
-                result["summary"] = "屏幕分析完成"
-            if "ui_elements" not in result:
-                result["ui_elements"] = ui_elements
-            if "suggested_action" not in result:
-                result["suggested_action"] = "有什么可以帮助您的吗？"
-
-            # 添加额外信息
-            result["detected_text"] = text or ""
-            result["ai_analysis"] = clean_response
-            result["confidence"] = 0.9
-            result["analysis_method"] = f"vision_model_{self.model_name}"
+            result = {
+                "scene_type": self._infer_scene_type(text),
+                "summary": ai_reply[:100] if ai_reply else "屏幕分析完成",
+                "ui_elements": ui_elements,
+                "suggested_action": "",
+                "detected_text": detected_text,
+                "ai_analysis": ai_reply,
+                "confidence": 0.9,
+                "analysis_method": f"vision_model_{self.model_name}"
+            }
 
             return result
 
-        except json.JSONDecodeError:
-            # JSON解析失败，使用默认值
-            logger.warning("JSON解析失败，使用规则推断")
-            return self._fallback_text_analysis(text, ui_elements, response_text)
+        except Exception as e:
+            logger.warning(f"响应解析失败: {e}，使用原始响应")
+            # 解析失败，直接使用原始响应
+            return {
+                "scene_type": "other",
+                "summary": "屏幕分析完成",
+                "ui_elements": ui_elements or [],
+                "suggested_action": "",
+                "detected_text": text or "",
+                "ai_analysis": response_text,
+                "confidence": 0.5,
+                "analysis_method": f"vision_model_{self.model_name}"
+            }
 
     def _infer_scene_type(self, text: str) -> str:
         """从文本推断场景类型"""
