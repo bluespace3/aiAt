@@ -188,7 +188,13 @@ class ScreenSelector:
         try:
             # 使用 PIL ImageGrab 截图
             bbox = (x1, y1, x2, y2)
-            screenshot = ImageGrab.grab(bbox=bbox)
+            logger.info(f"准备截图: 区域 {bbox}")
+
+            # 截取选定区域（不包含多显示器）
+            screenshot = ImageGrab.grab(
+                bbox=bbox,
+                all_screens=False  # 只截取主屏幕的选定区域
+            )
 
             # 转换为 bytes
             import io
@@ -196,7 +202,14 @@ class ScreenSelector:
             screenshot.save(img_bytes, format='PNG')
             image_data = img_bytes.getvalue()
 
-            logger.info(f"截图成功: 区域 {bbox}, 大小 {len(image_data)} bytes")
+            # 验证截图尺寸
+            actual_size = screenshot.size
+            expected_size = (x2 - x1, y2 - y1)
+            logger.info(f"截图成功: 区域 {bbox}, 实际尺寸: {actual_size}, 期望尺寸: {expected_size}, 大小 {len(image_data)} bytes")
+
+            # 验证截图尺寸是否正确
+            if actual_size != expected_size:
+                logger.warning(f"截图尺寸不匹配！可能包含额外内容")
 
             # 调用回调
             if self.on_select_callback:

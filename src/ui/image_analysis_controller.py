@@ -62,6 +62,19 @@ class ImageAnalysisController:
             格式化的 Markdown 分析结果
         """
         try:
+            # 0. 验证文件路径
+            from pathlib import Path
+            path_obj = Path(file_path).resolve()
+
+            # 检查是否是文件
+            if not path_obj.is_file():
+                raise ValueError(f"路径不是文件: {file_path}")
+
+            # 检查文件扩展名
+            allowed_extensions = {'.png', '.jpg', '.jpeg', '.bmp', '.gif', '.webp'}
+            if path_obj.suffix.lower() not in allowed_extensions:
+                raise ValueError(f"不支持的文件类型: {path_obj.suffix}")
+
             # 1. 读取图片数据（如果未提供）
             if image_data is None:
                 with open(file_path, 'rb') as f:
@@ -85,6 +98,12 @@ class ImageAnalysisController:
 
         except FileNotFoundError:
             error_msg = f"文件不存在: {file_path}"
+            logger.error(error_msg)
+            if self.on_error_callback:
+                self.on_error_callback(error_msg)
+            raise
+        except ValueError as e:
+            error_msg = f"文件验证失败: {str(e)}"
             logger.error(error_msg)
             if self.on_error_callback:
                 self.on_error_callback(error_msg)
@@ -159,76 +178,33 @@ class ImageAnalysisController:
             Markdown 格式的分析结果
         """
         # 提取结果字段
-        scene_type = result.get("scene_type", "unknown")
-        summary = result.get("summary", "无法识别")
-        ui_elements = result.get("ui_elements", [])
-        key_info = result.get("key_info", {})
-        suggested_action = result.get("suggested_action", "")
-        confidence = result.get("confidence", 0)
         detected_text = result.get("detected_text", "")
-
-        # 场景类型映射
-        scene_names = {
-            "game": "游戏",
-            "video": "视频",
-            "browser": "浏览器",
-            "document": "文档",
-            "chat": "聊天",
-            "code": "代码",
-            "other": "其他"
-        }
-        scene_name = scene_names.get(scene_type, scene_type)
+        ai_analysis = result.get("ai_analysis", "")
+        summary = result.get("summary", "")
 
         # 构建 Markdown
         lines = []
-        lines.append("## 📸 屏幕分析结果")
-        lines.append("")
-        lines.append(f"**来源**: {source}")
-        lines.append("")
-        lines.append(f"### 场景: {scene_name}")
-        lines.append("")
-        lines.append(summary)
+        lines.append(f"## 📸 {source}")
         lines.append("")
 
-        # UI 元素
-        if ui_elements:
-            lines.append("### 🎯 检测到的 UI 元素")
-            lines.append("")
-            lines.append(", ".join(ui_elements))
-            lines.append("")
-
-        # 关键信息
-        if key_info:
-            lines.append("### 📊 关键信息")
-            lines.append("")
-            lines.append("| 项目 | 内容 |")
-            lines.append("|------|------|")
-            for key, value in key_info.items():
-                lines.append(f"| {key} | {value} |")
-            lines.append("")
-
-        # 检测到的文本（如果有的话）
+        # 识别的原文（如果有）
         if detected_text and len(detected_text) > 0:
-            # 限制文本长度
-            display_text = detected_text[:200] + "..." if len(detected_text) > 200 else detected_text
-            lines.append("### 📝 识别到的文本")
+            lines.append("### 识别内容")
             lines.append("")
-            lines.append(f"``")
-            lines.append(display_text)
-            lines.append(f"``")
+            lines.append(detected_text)
             lines.append("")
 
-        # 置信度
-        if confidence:
-            confidence_percent = int(confidence * 100)
-            lines.append(f"**置信度**: {confidence_percent}%")
+        # AI 分析回复
+        if ai_analysis:
+            lines.append("### AI 回复")
             lines.append("")
-
-        # AI 建议
-        if suggested_action:
-            lines.append("### 💡 AI 建议")
+            lines.append(ai_analysis)
             lines.append("")
-            lines.append(suggested_action)
+        elif summary:
+            # 回退到使用summary
+            lines.append("### 分析结果")
+            lines.append("")
+            lines.append(summary)
             lines.append("")
 
         return "\n".join(lines)
