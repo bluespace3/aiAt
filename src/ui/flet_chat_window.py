@@ -231,6 +231,10 @@ class FletChatWindow:
             self._check_thread.is_alive()
         )
 
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.info(f"检查待处理截图: 文件存在={os.path.exists(temp_file)}, 线程运行={thread_alive}")
+
         if not os.path.exists(temp_file):
             # 如果线程不在运行，启动新的定期检查线程
             if not thread_alive:
@@ -241,20 +245,21 @@ class FletChatWindow:
                     daemon=True
                 )
                 self._check_thread.start()
-                import logging
-                logger = logging.getLogger(__name__)
                 logger.info("启动定期检查线程")
             return
 
         try:
             # 获取文件修改时间
             current_mtime = os.path.getmtime(temp_file)
+            logger.info(f"检测到截图文件，修改时间: {current_mtime}, 上次: {self._last_screenshot_time}")
 
             # 检查是否是新文件（避免重复处理）
             if current_mtime == self._last_screenshot_time:
+                logger.info("文件未变化，跳过")
                 return
 
             self._last_screenshot_time = current_mtime
+            logger.info("检测到新截图，开始处理...")
 
             # 读取截图数据
             with open(temp_file, 'rb') as f:
