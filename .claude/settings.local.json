@@ -20,7 +20,12 @@
       "Bash(npx @upstash/context7-mcp:*)",
       "WebFetch(domain:flet.dev)",
       "Bash(git add:*)",
-      "Bash(git commit:*)"
+      "Bash(git commit:*)",
+      "Bash(git config:*)",
+      "Bash(pytest:*)",
+      "Bash(cd:*)",
+      "Bash(git -C \"D:\\\\code\\\\py\\\\aiAt\" add -A)",
+      "Bash(git -C \"D:\\\\code\\\\py\\\\aiAt\" status)"
     ]
   },
   "hooks": {

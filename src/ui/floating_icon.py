@@ -252,27 +252,28 @@ class FloatingIcon:
 
             logger.info(f"截图已保存到临时文件: {temp_file}")
 
-            # 保存截图信息供聊天窗口使用
-            self.pending_screenshot = {
-                "temp_file": temp_file,
-                "bbox": bbox
-            }
+            # 创建触发文件，通知聊天窗口检查
+            trigger_file = os.path.join(tempfile.gettempdir(), "aiat_trigger.flag")
+            with open(trigger_file, 'w') as f:
+                f.write(str(bbox))
+            logger.info(f"创建触发文件: {trigger_file}")
 
         except Exception as e:
             logger.error(f"保存截图失败: {e}", exc_info=True)
             return
 
-        # 不管聊天窗口是否打开，都触发检查
-        # （聊天窗口的定期检查线程会检测并处理临时文件）
+        # 不管聊天窗口是否打开，都通知它检查临时文件
         logger.info("截图已保存，等待聊天窗口处理...")
 
         # 等待一小段时间，确保文件写入磁盘
         import time
         time.sleep(0.2)  # 等待200ms
 
-        # 如果聊天窗口未打开，则打开它
+        # 总是通知聊天窗口检查临时文件
+        # 这会触发build()中的_check_pending_screenshot()
+        # _check_pending_screenshot会检查线程状态并重新启动（如果需要）
         if self.on_click_callback:
-            logger.info("触发聊天窗口检查...")
+            logger.info("通知聊天窗口检查临时文件...")
             # 使用 after 避免阻塞
             self.root.after(100, self.on_click_callback)
 

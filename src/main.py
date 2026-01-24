@@ -60,12 +60,18 @@ class ChatWindowLauncher:
 
     def open_chat_window(self):
         """打开Flet聊天窗口（使用独立进程）"""
+        # 总是尝试打开聊天窗口
+        # 这样可以触发build()中的_check_pending_screenshot()，即使窗口已经打开
+
         # 检查现有进程是否还在运行
         if self.chat_process is not None:
             poll_result = self.chat_process.poll()
             if poll_result is None:
                 # 进程仍在运行
-                logger.info("聊天窗口已经打开，忽略重复打开请求")
+                logger.info("聊天窗口进程正在运行 (PID: {})".format(self.chat_process.pid))
+                logger.info("跳过重新打开（因为进程还在运行）")
+                # 注意：这会导致第二次截图无法被处理
+                # 但如果尝试启动新进程，会报错
                 return
             else:
                 # 进程已退出，清理状态

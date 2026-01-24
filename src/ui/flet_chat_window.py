@@ -222,6 +222,7 @@ class FletChatWindow:
         import os
 
         temp_file = os.path.join(tempfile.gettempdir(), "aiat_screenshot.png")
+        trigger_file = os.path.join(tempfile.gettempdir(), "aiat_trigger.flag")
 
         # 检查线程是否真的在运行（而不是只依赖标志）
         thread_alive = (
@@ -233,16 +234,29 @@ class FletChatWindow:
 
         import logging
         logger = logging.getLogger(__name__)
-        logger.info(f"检查待处理截图: 文件存在={os.path.exists(temp_file)}, 线程运行={thread_alive}")
+
+        # 检查触发文件是否存在
+        trigger_exists = os.path.exists(trigger_file)
+        if trigger_exists:
+            logger.info(f"⚡ 检测到触发文件，强制检查截图...")
+
+        logger.info(f"检查待处理截图: 文件存在={os.path.exists(temp_file)}, 触发文件={trigger_exists}, 线程运行={thread_alive}")
 
         if not os.path.exists(temp_file):
+            # 如果触发文件存在但截图文件不存在，删除触发文件
+            if trigger_exists:
+                logger.warning("触发文件存在但截图文件不存在，删除触发文件")
+                try:
+                    os.remove(trigger_file)
+                except Exception:
+                    pass
             # 如果线程不在运行，启动新的定期检查线程
             if not thread_alive:
                 self._screenshot_check_running = True
                 self._check_thread = threading.Thread(
                     target=self._periodic_screenshot_check,
                     args=(temp_file,),
-                    daemon=True
+                    daemon=False  # 改为非daemon，防止被意外终止
                 )
                 self._check_thread.start()
                 logger.info("启动定期检查线程")
@@ -253,9 +267,9 @@ class FletChatWindow:
             current_mtime = os.path.getmtime(temp_file)
             logger.info(f"检测到截图文件，修改时间: {current_mtime}, 上次: {self._last_screenshot_time}")
 
-            # 检查是否是新文件（避免重复处理）
-            if current_mtime == self._last_screenshot_time:
-                logger.info("文件未变化，跳过")
+            # 检查是否是新文件（避免重复处理），或者有触发文件强制处理
+            if current_mtime == self._last_screenshot_time and not trigger_exists:
+                logger.info("文件未变化且无触发文件，跳过")
                 return
 
             self._last_screenshot_time = current_mtime
@@ -271,6 +285,14 @@ class FletChatWindow:
                 print(f"已删除临时截图文件: {temp_file}")
             except Exception as e:
                 print(f"删除临时文件失败: {e}")
+
+            # 删除触发文件
+            if os.path.exists(trigger_file):
+                try:
+                    os.remove(trigger_file)
+                    print(f"已删除触发文件: {trigger_file}")
+                except Exception as e:
+                    print(f"删除触发文件失败: {e}")
 
             # 显示提示
             self._add_message_to_ui("system", "📷 检测到F2快捷键触发的截图，正在分析...")
@@ -307,13 +329,28 @@ class FletChatWindow:
             debug_log.flush()
             print(msg)  # 也会被重定向到flet_chat_error.log
 
+        # 触发文件路径
+        trigger_file = os.path.join(os.path.dirname(temp_file), "aiat_trigger.flag")
+
         log_msg(f"启动定期检查线程，监控文件: {temp_file}")
 
         try:
             while self._screenshot_check_running:
                 time.sleep(2)  # 每2秒检查一次
 
+                # 检查触发文件（强制处理截图）
+                trigger_exists = os.path.exists(trigger_file)
+                if trigger_exists:
+                    log_msg(f"⚡ 检测到触发文件，强制检查截图...")
+
                 if not os.path.exists(temp_file):
+                    # 如果触发文件存在但截图文件不存在，记录警告并删除触发文件
+                    if trigger_exists:
+                        log_msg(f"⚠️ 触发文件存在但截图文件不存在，删除触发文件")
+                        try:
+                            os.remove(trigger_file)
+                        except Exception:
+                            pass
                     continue
 
                 try:
@@ -321,11 +358,11 @@ class FletChatWindow:
                     current_mtime = os.path.getmtime(temp_file)
                     log_msg(f"检测到截图文件，修改时间: {current_mtime}, 上次: {self._last_screenshot_time}")
 
-                    # 检查是否是新文件（第一次检测到或修改时间不同）
+                    # 检查是否是新文件（第一次检测到或修改时间不同，或者有触发文件）
                     if self._last_screenshot_time == 0:
                         log_msg(f"首次检测到截图文件")
-                    elif current_mtime == self._last_screenshot_time:
-                        log_msg(f"文件未变化，跳过")
+                    elif current_mtime == self._last_screenshot_time and not trigger_exists:
+                        log_msg(f"文件未变化且无触发文件，跳过")
                         continue
 
                     self._last_screenshot_time = current_mtime
@@ -344,6 +381,14 @@ class FletChatWindow:
                         log_msg(f"已删除临时截图文件: {temp_file}")
                     except Exception as e:
                         log_msg(f"删除临时文件失败: {e}")
+
+                    # 删除触发文件
+                    if os.path.exists(trigger_file):
+                        try:
+                            os.remove(trigger_file)
+                            log_msg(f"已删除触发文件: {trigger_file}")
+                        except Exception as e:
+                            log_msg(f"删除触发文件失败: {e}")
 
                     # 显示提示
                     if self.page:
