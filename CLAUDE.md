@@ -233,6 +233,196 @@ model = create_model("nvidia", {"api_key": "xxx", "model": "deepseek-ai/deepseek
 - 避免在后台线程中直接操作UI组件
 - 使用线程安全队列或事件回调传递数据
 
+## 会话记录：双进程通信Bug修复 (2026-01-24)
+
+### 问题描述
+
+**症状**：
+- 第一次F2截图：正常识别 ✅
+- 第二次及后续截图：文件被保存但未触发AI分析 ❌
+- 关闭聊天窗口后截图无法触发识别
+
+**架构背景**：
+```
+主进程 (Tkinter)                    子进程 (Flet)
+    |                                     |
+    |-- 悬浮图标                         |
+    |-- F2快捷键监听                     |
+    |-- 屏幕截图                         |-- 聊天窗口
+    |                                     |-- 定期检查线程 (每2秒)
+    |                                     |-- AI分析
+    |                                     |
+    |-- 写入 aiat_screenshot.png -------->|
+    |-- 写入 aiat_trigger.flag --------->|
+    |                                     |-- 读取文件
+    |                                     |-- 删除文件
+    |                                     |-- 启动分析
+```
+
+### 根本原因
+
+1. **多个僵尸Python进程干扰**
+   - 测试时遗留多个Python进程（9个），各自有定期检查线程
+   - 线程间竞争删除临时文件，导致后续截图无法触发
+
+2. **定期检查线程脆弱性**
+   - 线程在处理第一次截图后可能异常退出
+   - 无异常捕获和恢复机制
+
+3. **子进程单次启动限制**
+   - `main.py` 检测到进程运行时直接返回
+   - 不会触发 `build()` 中的 `_check_pending_screenshot()`
+
+### 解决方案
+
+#### 1. 增强定期检查线程健壮性 (`flet_chat_window.py`)
+
+**添加全局异常捕获**：
+```python
+def _periodic_screenshot_check(self, temp_file: str):
+    while self._screenshot_check_running:
+        try:
+            # 所有逻辑放在try中
+            time.sleep(2)
+            # ... 检查文件逻辑 ...
+        except Exception as e:
+            # 记录异常但不退出
+            log_msg(f"检查过程异常: {e}")
+            traceback.print_exc()
+            # 继续运行
+```
+
+**添加Session有效性检查**：
+```python
+# 在使用 self.page 前检查
+if not self._is_page_active:
+    log_msg("⚠️ page已销毁，定期检查线程立即退出")
+    break
+
+# 验证page.session
+try:
+    _ = self.page.session
+except (RuntimeError, AttributeError):
+    page_alive = False
+    break
+```
+
+**添加心跳机制**：
+```python
+# 每10秒更新心跳
+heartbeat_file = os.path.join(tempfile.gettempdir(), "aiat_heartbeat.flag")
+if time.time() - last_heartbeat > 10:
+    with open(heartbeat_file, 'w') as f:
+        f.write(f"{time.time()}:{threading.get_ident()}:{loop_count}")
+    last_heartbeat = time.time()
+```
+
+#### 2. 主进程主动通知机制 (`main.py`)
+
+**添加心跳检查**：
+```python
+def check_heartbeat(self):
+    heartbeat_file = os.path.join(tempfile.gettempdir(), "aiat_heartbeat.flag")
+    if os.path.exists(heartbeat_file):
+        with open(heartbeat_file, 'r') as f:
+            parts = f.read().strip().split(':')
+            if parts:
+                last_heartbeat = float(parts[0])
+                # 超过20秒无心跳认为进程异常
+                if time.time() - last_heartbeat > 20:
+                    return False
+    return False
+```
+
+**添加强制触发检查**：
+```python
+def trigger_force_check(self):
+    force_check_file = os.path.join(tempfile.gettempdir(), "aiat_force_check.flag")
+    with open(force_check_file, 'w') as f:
+        f.write(str(time.time()))
+```
+
+**改进open_chat_window()逻辑**：
+```python
+if self.is_process_alive():
+    if not self.check_heartbeat():
+        logger.warning("子进程无心跳，准备重启")
+        self._terminate_process()
+        # 继续下面的启动逻辑
+    else:
+        logger.info("心跳正常，创建强制检查标记以触发截图检查")
+        self.trigger_force_check()
+        return
+```
+
+#### 3. 完善截图处理 (`floating_icon.py`)
+
+**添加心跳检查在回调中**：
+```python
+def _on_region_selected(self, image_data: bytes, bbox: tuple):
+    # 保存截图...
+
+    # 检查心跳
+    heartbeat_ok = True
+    if self.on_click_callback and hasattr(self.on_click_callback, '__self__'):
+        launcher = self.on_click_callback.__self__
+        if hasattr(launcher, 'check_heartbeat'):
+            heartbeat_ok = launcher.check_heartbeat()
+            if not heartbeat_ok:
+                logger.warning("⚠️ 子进程无心跳，将在通知时触发重启")
+```
+
+### 修复效果
+
+- ✅ 连续F2截图都能正常识别
+- ✅ 定期检查线程持续运行（有心跳日志）
+- ✅ 子进程崩溃时自动恢复
+- ✅ 详细的调试日志便于排查问题
+- ✅ 保留现有架构，无需大规模重构
+
+### 关键文件修改
+
+1. **src/ui/flet_chat_window.py** (728行变更)
+   - `_periodic_screenshot_check()`: 增强异常处理和session验证
+   - `_safe_run_thread()`: 新增安全线程运行方法
+   - `cleanup()`: 添加页面销毁标记
+
+2. **src/main.py** (151行变更)
+   - `check_heartbeat()`: 新增心跳检查方法
+   - `trigger_force_check()`: 新增强制检查触发
+   - `open_chat_window()`: 改进进程管理逻辑
+
+3. **src/ui/floating_icon.py** (87行变更)
+   - `_on_region_selected()`: 添加心跳检查
+
+### 故障排除
+
+**如果F2截图仍然无法触发识别**：
+
+1. 检查是否有僵尸Python进程残留：
+   ```bash
+   # Windows
+   tasklist | findstr python
+
+   # Linux/Mac
+   ps aux | grep python
+   ```
+
+2. 清理所有Python进程：
+   ```bash
+   # Windows
+   taskkill /F /IM python.exe
+
+   # Linux/Mac
+   pkill -9 python
+   ```
+
+3. 重启应用
+
+### 相关提交
+
+- `b5a7277` - fix: 增强双进程通信机制修复截图识别失败问题
+
 ## 外部依赖
 
 - **Tesseract OCR**: 必须安装系统级引擎
