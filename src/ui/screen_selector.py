@@ -44,6 +44,24 @@ class ScreenSelector:
         self.border_color = "#00FF00"  # 绿色边框
         self.border_width = 2
 
+        # 设置进程DPI感知（必须在创建任何tk窗口之前）
+        self._setup_dpi_awareness()
+
+    def _setup_dpi_awareness(self):
+        """设置进程DPI感知（必须在创建任何窗口之前调用）"""
+        import ctypes
+        try:
+            # 方法1: Per-Monitor DPI Aware (Windows 8.1+) - 推荐
+            ctypes.windll.shcore.SetProcessDpiAwareness(2)
+            logger.info("✓ 已设置进程为Per-Monitor DPI感知")
+        except Exception as e:
+            try:
+                # 方法2: DPI Aware V1 (Windows Vista+) - 备用
+                ctypes.windll.user32.SetProcessDPIAware()
+                logger.info("✓ 已设置进程为DPI感知 (V1)")
+            except Exception as e2:
+                logger.warning(f"✗ 无法设置DPI感知: {e2}")
+
     def start_selection(self):
         """开始区域选择（在独立线程中运行）"""
         import threading
@@ -53,20 +71,6 @@ class ScreenSelector:
         """运行全屏选择窗口"""
         root = None
         try:
-            # 设置进程DPI感知（必须在创建tk窗口之前调用）
-            import ctypes
-            try:
-                # 设置为Per-Monitor DPI Aware (Windows 8.1+)
-                ctypes.windll.shcore.SetProcessDpiAwareness(2)
-                logger.info("已设置进程为Per-Monitor DPI感知")
-            except Exception as e:
-                try:
-                    # 回退到DPI Aware V1 (Windows Vista+)
-                    ctypes.windll.user32.SetProcessDPIAware()
-                    logger.info("已设置进程为DPI感知")
-                except Exception as e2:
-                    logger.warning(f"无法设置DPI感知: {e2}")
-
             # 创建 tkinter 根窗口
             root = tk.Tk()
 
@@ -75,6 +79,7 @@ class ScreenSelector:
             screen_height = root.winfo_screenheight()
 
             # 获取实际物理屏幕尺寸
+            import ctypes
             try:
                 physical_width = ctypes.windll.user32.GetSystemMetrics(0)  # SM_CXSCREEN
                 physical_height = ctypes.windll.user32.GetSystemMetrics(1)  # SM_CYSCREEN
