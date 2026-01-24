@@ -62,6 +62,10 @@ class FletChatWindow:
         self._vision_initialized = False
         self._hotkey_initialized = False
 
+        # F2快捷键截图检查
+        self._screenshot_check_running = False
+        self._last_screenshot_time = 0  # 上次截图的修改时间
+
     def _init_vision_model(self):
         """初始化视觉模型和图片分析控制器"""
         try:
@@ -209,9 +213,26 @@ class FletChatWindow:
         temp_file = os.path.join(tempfile.gettempdir(), "aiat_screenshot.png")
 
         if not os.path.exists(temp_file):
+            # 启动定期检查后台线程（每2秒检查一次）
+            if not self._screenshot_check_running:
+                self._screenshot_check_running = True
+                threading.Thread(
+                    target=self._periodic_screenshot_check,
+                    args=(temp_file,),
+                    daemon=True
+                ).start()
             return
 
         try:
+            # 获取文件修改时间
+            current_mtime = os.path.getmtime(temp_file)
+
+            # 检查是否是新文件（避免重复处理）
+            if current_mtime == self._last_screenshot_time:
+                return
+
+            self._last_screenshot_time = current_mtime
+
             # 读取截图数据
             with open(temp_file, 'rb') as f:
                 image_data = f.read()
@@ -237,6 +258,66 @@ class FletChatWindow:
             print(f"处理待处理截图失败: {e}")
             import traceback
             traceback.print_exc()
+
+    def _periodic_screenshot_check(self, temp_file: str):
+        """定期检查临时截图文件"""
+        import time
+        import os
+
+        try:
+            while self._screenshot_check_running:
+                time.sleep(2)  # 每2秒检查一次
+
+                if not os.path.exists(temp_file):
+                    continue
+
+                try:
+                    # 获取文件修改时间
+                    current_mtime = os.path.getmtime(temp_file)
+
+                    # 检查是否是新文件
+                    if current_mtime == self._last_screenshot_time:
+                        continue
+
+                    self._last_screenshot_time = current_mtime
+
+                    # 读取截图数据
+                    with open(temp_file, 'rb') as f:
+                        image_data = f.read()
+
+                    # 删除临时文件
+                    try:
+                        os.remove(temp_file)
+                        print(f"已删除临时截图文件: {temp_file}")
+                    except Exception as e:
+                        print(f"删除临时文件失败: {e}")
+
+                    # 显示提示
+                    if self.page:
+                        self.page.run_thread(
+                            self._add_message_to_ui,
+                            "system",
+                            "📷 检测到F2快捷键触发的截图，正在分析..."
+                        )
+
+                    # 在后台线程中分析
+                    threading.Thread(
+                        target=self._analyze_screenshot,
+                        args=(image_data, None),
+                        daemon=True
+                    ).start()
+
+                except Exception as e:
+                    print(f"定期检查截图失败: {e}")
+                    import traceback
+                    traceback.print_exc()
+
+        except Exception as e:
+            print(f"定期检查线程异常: {e}")
+            import traceback
+            traceback.print_exc()
+        finally:
+            self._screenshot_check_running = False
 
     def build(self, page: ft.Page):
         """

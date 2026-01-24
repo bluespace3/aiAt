@@ -51,6 +51,7 @@ class ScreenSelector:
 
     def _run_selection(self):
         """运行全屏选择窗口"""
+        root = None
         try:
             # 创建 tkinter 根窗口
             root = tk.Tk()
@@ -91,6 +92,18 @@ class ScreenSelector:
 
         except Exception as e:
             logger.error(f"屏幕选择器运行失败: {e}", exc_info=True)
+        finally:
+            # 确保清理 Tkinter 窗口
+            if root:
+                try:
+                    # 检查窗口是否还存在
+                    if root.tk:
+                        root.destroy()
+                except tk.TclError:
+                    # 窗口已经被销毁，忽略错误
+                    pass
+                except Exception as cleanup_error:
+                    logger.warning(f"清理 Tkinter 窗口失败: {cleanup_error}")
 
     def _show_instruction(self, canvas, width: int, height: int):
         """显示操作提示"""
