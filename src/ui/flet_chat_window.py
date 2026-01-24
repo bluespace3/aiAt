@@ -208,6 +208,9 @@ class FletChatWindow:
 
     def cleanup(self):
         """清理资源"""
+        # 停止定期检查线程
+        self._screenshot_check_running = False
+
         # 停止全局快捷键监听
         if self.hotkey_manager:
             self.hotkey_manager.stop()
@@ -220,15 +223,27 @@ class FletChatWindow:
 
         temp_file = os.path.join(tempfile.gettempdir(), "aiat_screenshot.png")
 
+        # 检查线程是否真的在运行（而不是只依赖标志）
+        thread_alive = (
+            self._screenshot_check_running and
+            hasattr(self, '_check_thread') and
+            self._check_thread and
+            self._check_thread.is_alive()
+        )
+
         if not os.path.exists(temp_file):
-            # 启动定期检查后台线程（每2秒检查一次）
-            if not self._screenshot_check_running:
+            # 如果线程不在运行，启动新的定期检查线程
+            if not thread_alive:
                 self._screenshot_check_running = True
-                threading.Thread(
+                self._check_thread = threading.Thread(
                     target=self._periodic_screenshot_check,
                     args=(temp_file,),
                     daemon=True
-                ).start()
+                )
+                self._check_thread.start()
+                import logging
+                logger = logging.getLogger(__name__)
+                logger.info("启动定期检查线程")
             return
 
         try:

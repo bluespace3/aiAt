@@ -33,6 +33,8 @@ class GlobalHotkeyManager:
 
         # F2 键状态跟踪
         self._f2_pressed = False
+        self._last_trigger_time = 0  # 上次触发时间（防抖）
+        self._debounce_interval = 0.5  # 防抖间隔（秒）
 
         # 停止标志，防止停止后仍触发回调
         self._stopped = False
@@ -124,6 +126,15 @@ class GlobalHotkeyManager:
             # 检测 F2 键释放
             if key == keyboard.Key.f2 and self._f2_pressed:
                 self._f2_pressed = False
+
+                # 防抖检查：避免短时间内重复触发
+                import time
+                current_time = time.time()
+                if current_time - self._last_trigger_time < self._debounce_interval:
+                    logger.info(f"F2 防抖：距离上次触发仅 {current_time - self._last_trigger_time:.2f} 秒，已忽略")
+                    return
+
+                self._last_trigger_time = current_time
 
                 # 触发回调
                 if self.on_f2_callback and not self._stopped:
