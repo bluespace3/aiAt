@@ -32,12 +32,46 @@ class ChatWindowLauncher:
         self.model_config_loader = model_config_loader
         self.is_chat_open = False
         self.chat_process = None
+        self.log_file = None
+
+        # 启动进程监控线程
+        import threading
+        self._monitor_thread = None
+        self._stop_monitor = False
+
+    def _monitor_process(self):
+        """监控子进程状态，检测进程退出"""
+        if self.chat_process:
+            # 等待进程退出
+            self.chat_process.wait()
+            logger.info(f"Flet进程已退出 (PID: {self.chat_process.pid})")
+
+            # 重置状态
+            self.is_chat_open = False
+            self.chat_process = None
+
+            # 关闭日志文件
+            if self.log_file:
+                try:
+                    self.log_file.close()
+                except Exception:
+                    pass
+                self.log_file = None
 
     def open_chat_window(self):
         """打开Flet聊天窗口（使用独立进程）"""
-        if self.is_chat_open:
-            logger.info("聊天窗口已经打开，忽略重复打开请求")
-            return
+        # 检查现有进程是否还在运行
+        if self.chat_process is not None:
+            poll_result = self.chat_process.poll()
+            if poll_result is None:
+                # 进程仍在运行
+                logger.info("聊天窗口已经打开，忽略重复打开请求")
+                return
+            else:
+                # 进程已退出，清理状态
+                logger.info(f"检测到之前的Flet进程已退出 (返回码: {poll_result})，重新打开")
+                self.is_chat_open = False
+                self.chat_process = None
 
         try:
             logger.info("开始创建Flet聊天窗口独立进程...")
@@ -55,10 +89,12 @@ class ChatWindowLauncher:
             logger.info("Flet脚本创建成功")
 
             # 使用subprocess启动独立进程，捕获错误输出
-            log_file = open(os.path.join(os.path.dirname(__file__), "..", "flet_chat_error.log"), "w")
+            log_path = os.path.join(os.path.dirname(__file__), "..", "flet_chat_error.log")
+            self.log_file = open(log_path, "w")
+
             self.chat_process = subprocess.Popen(
                 [python_executable, script_path],
-                stdout=log_file,
+                stdout=self.log_file,
                 stderr=subprocess.STDOUT,  # 错误也输出到同一个文件
                 text=True,
                 bufsize=1  # 行缓冲
@@ -68,8 +104,23 @@ class ChatWindowLauncher:
             self.is_chat_open = True
             logger.info("Flet聊天窗口已启动（独立进程）")
 
+            # 启动进程监控线程
+            import threading
+            self._monitor_thread = threading.Thread(
+                target=self._monitor_process,
+                daemon=True
+            )
+            self._monitor_thread.start()
+
         except Exception as e:
             logger.error(f"Flet聊天窗口启动失败: {e}")
+            # 清理资源
+            if self.log_file:
+                try:
+                    self.log_file.close()
+                except Exception:
+                    pass
+                self.log_file = None
 
     def _create_standalone_script(self, script_path):
         """创建独立的Flet聊天窗口脚本"""

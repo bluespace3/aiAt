@@ -34,6 +34,9 @@ class GlobalHotkeyManager:
         # F2 键状态跟踪
         self._f2_pressed = False
 
+        # 停止标志，防止停止后仍触发回调
+        self._stopped = False
+
     def start_listening(self):
         """开始监听全局快捷键"""
         if not PYNPUT_AVAILABLE:
@@ -78,11 +81,27 @@ class GlobalHotkeyManager:
 
     def stop(self):
         """停止监听"""
+        # 设置停止标志
+        self._stopped = True
+
         if self.listener:
             try:
                 self.listener.stop()
-                self.listener = None
                 logger.info("全局快捷键监听已停止")
+
+                # 等待监听器线程退出（最多等待1秒）
+                import time
+                timeout = 1.0
+                start_time = time.time()
+
+                while self.listener.is_alive():
+                    if time.time() - start_time >= timeout:
+                        logger.warning(f"快捷键监听器在 {timeout} 秒后仍未退出，强制继续")
+                        break
+                    time.sleep(0.05)
+
+                self.listener = None
+
             except Exception as e:
                 logger.error(f"停止全局快捷键监听失败: {e}", exc_info=True)
 
@@ -97,13 +116,17 @@ class GlobalHotkeyManager:
 
     def _on_release(self, key):
         """按键释放事件"""
+        # 检查停止标志，防止停止后仍触发回调
+        if self._stopped:
+            return
+
         try:
             # 检测 F2 键释放
             if key == keyboard.Key.f2 and self._f2_pressed:
                 self._f2_pressed = False
 
                 # 触发回调
-                if self.on_f2_callback:
+                if self.on_f2_callback and not self._stopped:
                     logger.info("F2 快捷键触发")
                     self.on_f2_callback()
 
