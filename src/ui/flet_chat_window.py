@@ -122,11 +122,15 @@ class FletChatWindow:
 
     def _on_image_analysis_result(self, result: str):
         """图片分析结果回调"""
-        self._add_message_to_ui("assistant", result)
+        if self.page:
+            # 使用 Flet 的线程安全机制
+            self.page.run_thread(self._add_message_to_ui, "assistant", result)
 
     def _on_image_analysis_error(self, error: str):
         """图片分析错误回调"""
-        self._add_message_to_ui("error", error)
+        if self.page:
+            # 使用 Flet 的线程安全机制
+            self.page.run_thread(self._add_message_to_ui, "error", error)
 
     def _init_hotkey_and_selector(self):
         """初始化全局快捷键和屏幕选择器"""
@@ -197,6 +201,43 @@ class FletChatWindow:
             self.hotkey_manager.stop()
             self.hotkey_manager = None
 
+    def _check_pending_screenshot(self):
+        """检查是否有待处理的截图（F2快捷键触发）"""
+        import tempfile
+        import os
+
+        temp_file = os.path.join(tempfile.gettempdir(), "aiat_screenshot.png")
+
+        if not os.path.exists(temp_file):
+            return
+
+        try:
+            # 读取截图数据
+            with open(temp_file, 'rb') as f:
+                image_data = f.read()
+
+            # 删除临时文件
+            try:
+                os.remove(temp_file)
+                print(f"已删除临时截图文件: {temp_file}")
+            except Exception as e:
+                print(f"删除临时文件失败: {e}")
+
+            # 显示提示
+            self._add_message_to_ui("system", "📷 检测到F2快捷键触发的截图，正在分析...")
+
+            # 在后台线程中分析
+            threading.Thread(
+                target=self._analyze_screenshot,
+                args=(image_data, None),
+                daemon=True
+            ).start()
+
+        except Exception as e:
+            print(f"处理待处理截图失败: {e}")
+            import traceback
+            traceback.print_exc()
+
     def build(self, page: ft.Page):
         """
         构建Flet页面
@@ -242,6 +283,9 @@ class FletChatWindow:
 
         # 添加欢迎消息
         self._add_message_to_ui("system", "🤖 AI助手已就绪，您可以开始对话了！")
+
+        # 检查是否有待处理的截图（F2快捷键触发）
+        self._check_pending_screenshot()
 
     def _build_main_content(self) -> Any:
         """构建主内容区域"""

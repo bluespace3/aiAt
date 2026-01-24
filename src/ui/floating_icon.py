@@ -6,6 +6,10 @@
 
 import tkinter as tk
 import platform
+import logging
+import os
+
+logger = logging.getLogger(__name__)
 
 
 class FloatingIcon:
@@ -28,6 +32,11 @@ class FloatingIcon:
         self.dragging = False
         self.click_start = None  # 用于区分点击和拖拽
 
+        # 全局快捷键和屏幕选择器
+        self.hotkey_manager = None
+        self.screen_selector = None
+        self.pending_screenshot = None  # 待处理的截图
+
         # 设置窗口
         self.setup_window()
 
@@ -36,6 +45,9 @@ class FloatingIcon:
 
         # 绑定事件
         self.bind_events()
+
+        # 初始化全局快捷键（后台线程）
+        self._init_hotkey_and_selector()
 
     def setup_window(self):
         """设置窗口属性"""
@@ -184,3 +196,74 @@ class FloatingIcon:
         """设置图标位置"""
         icon_size = 64
         self.root.geometry(f"{icon_size}x{icon_size}+{x}+{y}")
+
+    def _init_hotkey_and_selector(self):
+        """初始化全局快捷键和屏幕选择器"""
+        try:
+            from .global_hotkey_manager import GlobalHotkeyManager
+            from .screen_selector import ScreenSelector
+
+            # 创建屏幕选择器
+            self.screen_selector = ScreenSelector(
+                on_select_callback=self._on_region_selected
+            )
+
+            # 创建全局快捷键管理器
+            self.hotkey_manager = GlobalHotkeyManager(
+                on_f2_callback=self._on_f2_pressed
+            )
+
+            # 启动监听
+            success = self.hotkey_manager.start_listening()
+            if success:
+                logger.info("全局快捷键监听已启动 (F2触发屏幕选择)")
+            else:
+                logger.warning("全局快捷键监听启动失败，F2功能不可用")
+
+        except ImportError as e:
+            logger.warning(f"全局快捷键功能初始化失败（需要安装 pynput）: {e}")
+        except OSError as e:
+            logger.warning(f"全局快捷键功能初始化失败（系统错误）: {e}")
+        except Exception as e:
+            logger.error(f"全局快捷键功能初始化失败: {e}", exc_info=True)
+
+    def _on_f2_pressed(self):
+        """F2快捷键处理"""
+        logger.info("F2 快捷键触发，启动屏幕选择")
+        if self.screen_selector:
+            self.screen_selector.start_selection()
+
+    def _on_region_selected(self, image_data: bytes, bbox: tuple):
+        """区域选择完成回调"""
+        logger.info(f"屏幕区域选择完成: {bbox}")
+
+        try:
+            # 保存截图到临时文件
+            import tempfile
+            import base64
+
+            # 创建临时文件
+            temp_dir = tempfile.gettempdir()
+            temp_file = os.path.join(temp_dir, "aiat_screenshot.png")
+
+            # 保存图片
+            with open(temp_file, 'wb') as f:
+                f.write(image_data)
+
+            logger.info(f"截图已保存到临时文件: {temp_file}")
+
+            # 保存截图信息供聊天窗口使用
+            self.pending_screenshot = {
+                "temp_file": temp_file,
+                "bbox": bbox
+            }
+
+        except Exception as e:
+            logger.error(f"保存截图失败: {e}", exc_info=True)
+            return
+
+        # 自动打开聊天窗口
+        if self.on_click_callback:
+            logger.info("自动打开聊天窗口进行分析...")
+            # 使用 after 避免阻塞
+            self.root.after(100, self.on_click_callback)
