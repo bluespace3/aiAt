@@ -240,18 +240,14 @@ class ChatWindow:
             default_chat_model = model_config_loader._model_config_manager.get_chat_model()
             default_vision_model = model_config_loader._model_config_manager.get_vision_model()
         except Exception:
-            # 如果加载失败，使用默认值
+            # 如果加载失败，使用配置常量中的默认值
+            from ..config.defaults import ModelDefaults
             available_models = [
                 "openai/gpt-oss-120b",
-                "z-ai/glm4.7",
-                "deepseek-ai/deepseek-v3.2",
-                "deepseek-ai/deepseek-r1",
-                "meta/llama-3.1-8b-instruct",
                 "meta/llama-3.2-90b-vision-instruct",
-                "moonshotai/kimi-k2-instruct"
             ]
-            default_chat_model = "openai/gpt-oss-120b"
-            default_vision_model = "moonshotai/kimi-k2-instruct"
+            default_chat_model = ModelDefaults.TEXT_MODEL_NAME
+            default_vision_model = ModelDefaults.VISION_MODEL_NAME
 
         # 聊天模型选择
         ttk.Label(parent, text="聊天模型:").pack(anchor=tk.W, padx=10)

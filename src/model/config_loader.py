@@ -8,6 +8,7 @@
 import os
 import logging
 from typing import Dict, Any, Optional
+from ..config.defaults import ModelDefaults
 
 logger = logging.getLogger(__name__)
 
@@ -77,33 +78,38 @@ class ModelConfigLoader:
 
         config = {}
 
-        # 从 ConfigManager 读取配置
-        if self._config_manager:
-            config["model"] = self._config_manager.get("model.model")
-            config["temperature"] = self._config_manager.get("model.temperature")
-            config["max_tokens"] = self._config_manager.get("model.max_tokens")
-            config["top_p"] = self._config_manager.get("model.top_p")
-            config["api_key"] = self._config_manager.get("model.api_key")
-
         # 从 ModelConfigManager 读取配置（优先级更高）
         if self._model_config_manager:
-            # 如果 ModelConfigManager 有 API key，使用它
+            # API key 和 base_url 优先从 ModelConfigManager 获取
             api_key = self._model_config_manager.get_api_key()
             if api_key:
                 config["api_key"] = api_key
                 config["base_url"] = self._model_config_manager.get_base_url()
 
-            # 如果 ConfigManager 没有配置，使用 ModelConfigManager
-            if not config.get("model"):
-                config["model"] = self._model_config_manager.get_chat_model()
+            # 模型名称优先从 ModelConfigManager 获取
+            config["model"] = self._model_config_manager.get_chat_model()
 
+            # 模型参数优先从 ModelConfigManager 获取
+            params = self._model_config_manager.get_model_params()
+            config["temperature"] = params.get("temperature")
+            config["max_tokens"] = params.get("max_tokens")
+            config["top_p"] = params.get("top_p")
+            config["enable_stream"] = params.get("enable_stream")
+            config["enable_thinking"] = params.get("enable_thinking")
+
+        # 从 ConfigManager 读取配置（作为回退）
+        if self._config_manager:
+            # 只有当 ModelConfigManager 没有提供时才使用 ConfigManager 的值
+            if config.get("model") is None:
+                config["model"] = self._config_manager.get("model.text_model")
             if config.get("temperature") is None:
-                params = self._model_config_manager.get_model_params()
-                config["temperature"] = params.get("temperature")
-                config["max_tokens"] = params.get("max_tokens")
-                config["top_p"] = params.get("top_p")
-                config["enable_stream"] = params.get("enable_stream")
-                config["enable_thinking"] = params.get("enable_thinking")
+                config["temperature"] = self._config_manager.get("model.temperature")
+            if config.get("max_tokens") is None:
+                config["max_tokens"] = self._config_manager.get("model.max_tokens")
+            if config.get("top_p") is None:
+                config["top_p"] = self._config_manager.get("model.top_p")
+            if config.get("api_key") is None:
+                config["api_key"] = self._config_manager.get("model.api_key")
 
         # 过滤 None 值
         config = {k: v for k, v in config.items() if v is not None}
@@ -142,6 +148,62 @@ class ModelConfigLoader:
         if self._model_config_manager:
             return self._model_config_manager.get_base_url()
         return "https://integrate.api.nvidia.com/v1"
+
+    def get_vision_model_type(self) -> str:
+        """获取视觉模型类型"""
+        # 默认使用 nvidia（与文本模型相同）
+        return "nvidia"
+
+    def get_vision_model_config(self, model_type: str = None) -> Dict[str, Any]:
+        """
+        获取视觉模型配置
+
+        Args:
+            model_type: 模型类型，如果为 None 则自动获取
+
+        Returns:
+            视觉模型配置字典
+        """
+        if model_type is None:
+            model_type = self.get_vision_model_type()
+
+        config = {}
+
+        # 从 ConfigManager 读取视觉模型配置
+        if self._config_manager:
+            config["model"] = self._config_manager.get(
+                "model.vision_model",
+                ModelDefaults.VISION_MODEL_NAME
+            )
+            config["temperature"] = self._config_manager.get(
+                "model.temperature",
+                ModelDefaults.TEMPERATURE
+            )
+            config["max_tokens"] = self._config_manager.get(
+                "model.max_tokens",
+                ModelDefaults.MAX_TOKENS
+            )
+            config["top_p"] = self._config_manager.get(
+                "model.top_p",
+                ModelDefaults.TOP_P
+            )
+
+        # API key 和 base_url 从文本模型配置复用
+        if self._model_config_manager:
+            api_key = self._model_config_manager.get_api_key()
+            if api_key:
+                config["api_key"] = api_key
+                config["base_url"] = self._model_config_manager.get_base_url()
+
+        # 从 ConfigManager 读取 API key（作为回退）
+        if self._config_manager:
+            if config.get("api_key") is None:
+                config["api_key"] = self._config_manager.get("model.api_key")
+
+        # 过滤 None 值
+        config = {k: v for k, v in config.items() if v is not None}
+
+        return config
 
 
 # 全局配置加载器实例

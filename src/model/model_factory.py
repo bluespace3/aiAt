@@ -203,8 +203,16 @@ class ModelFactory:
 
         # 构建新配置
         new_config = {}
+
+        # 优先从 ConfigManager 获取 text_model 配置
         if 'model' not in kwargs:
-            new_config['model'] = model_config_manager.get_chat_model()
+            try:
+                from ..config.config_manager import ConfigManager
+                config_mgr = ConfigManager()
+                new_config['model'] = config_mgr.get("model.text_model", model_config_manager.get_chat_model())
+            except Exception:
+                new_config['model'] = model_config_manager.get_chat_model()
+
         if 'api_key' not in kwargs:
             new_config['api_key'] = model_config_manager.get_api_key()
 

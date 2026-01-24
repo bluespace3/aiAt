@@ -89,7 +89,9 @@ class ConfigManager:
                 }
             },
             "model": {
-                "type": ModelDefaults.DEFAULT_MODEL
+                "type": ModelDefaults.DEFAULT_MODEL,
+                "text_model": ModelDefaults.TEXT_MODEL_NAME,
+                "vision_model": ModelDefaults.VISION_MODEL_NAME
             }
         }
 
@@ -237,6 +239,16 @@ class ConfigManager:
             # 验证外观配置
             appearance_config = self.get_section("appearance")
             assert isinstance(appearance_config.get("transparency", 0.0), (int, float)) and 0.1 <= appearance_config.get("transparency", 0.0) <= 1.0
+
+            # 验证模型配置
+            model_config = self.get_section("model")
+            if model_config.get("type") == "nvidia":
+                text_model = model_config.get("text_model", "")
+                vision_model = model_config.get("vision_model", "")
+                if not text_model:
+                    logger.warning("NVIDIA 模型未设置 text_model")
+                if not vision_model:
+                    logger.warning("NVIDIA 模型未设置 vision_model")
 
             logger.info("配置验证通过")
             return True

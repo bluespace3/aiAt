@@ -249,6 +249,10 @@ class ModelDefaults:
 
     DEFAULT_MODEL: Final[str] = ModelType.MOCK.value
 
+    # 统一的模型名称配置
+    TEXT_MODEL_NAME: Final[str] = "openai/gpt-oss-120b"
+    VISION_MODEL_NAME: Final[str] = "meta/llama-3.2-90b-vision-instruct"
+
     # Ollama配置
     OLLAMA_DEFAULT_HOST: Final[str] = "http://localhost:11434"
     OLLAMA_DEFAULT_MODEL: Final[str] = "llama3"
@@ -382,3 +386,29 @@ class ButtonLabels:
     BTN_SAVE: Final[str] = "保存"
     BTN_CANCEL: Final[str] = "取消"
     BTN_APPLY: Final[str] = "应用"
+
+
+# ==================== 屏幕分析配置 ====================
+class ScreenAnalysisDefaults:
+    """屏幕分析配置常量"""
+
+    # 快捷键
+    SCREEN_CAPTURE_HOTKEY: Final[str] = "f2"
+
+    # 图片限制
+    MAX_UPLOAD_IMAGE_SIZE_MB: Final[float] = 10.0
+    MAX_IMAGE_WIDTH: Final[int] = 4096
+    MAX_IMAGE_HEIGHT: Final[int] = 4096
+
+    # 选择器配置
+    SELECTOR_OPACITY: Final[float] = 0.3
+    SELECTOR_MIN_SIZE: Final[int] = 10  # 最小选择区域（像素）
+    SELECTOR_BORDER_COLOR: Final[str] = "#00FF00"  # 绿色边框
+    SELECTOR_BORDER_WIDTH: Final[int] = 2
+
+    # 支持的图片格式
+    SUPPORTED_IMAGE_FORMATS: Final[tuple] = ("png", "jpg", "jpeg", "bmp", "gif", "webp")
+
+    # 分析提示
+    ANALYZING_MESSAGE: Final[str] = "📷 正在分析..."
+    ANALYSIS_TIMEOUT: Final[int] = 60  # 分析超时时间（秒）

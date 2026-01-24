@@ -82,8 +82,8 @@ class ModelConfigManager:
         defaults = {
             'NVIDIA_API_KEY': '',
             'NVIDIA_API_BASE_URL': 'https://integrate.api.nvidia.com/v1',
-            'DEFAULT_CHAT_MODEL': 'z-ai/glm4.7',
-            'DEFAULT_VISION_MODEL': 'moonshotai/kimi-k2-instruct',
+            'TEXT_MODEL_NAME': 'z-ai/glm4.7',
+            'VISION_MODEL_NAME': 'moonshotai/kimi-k2-instruct',
             'MODEL_TEMPERATURE': 0.7,
             'MODEL_MAX_TOKENS': 2048,
             'MODEL_TOP_P': 0.9,
@@ -103,12 +103,12 @@ class ModelConfigManager:
         return self._config_cache.get(key, default)
 
     def get_chat_model(self) -> str:
-        """获取聊天模型名称"""
-        return self.get('DEFAULT_CHAT_MODEL', 'z-ai/glm4.7')
+        """获取聊天模型名称（TEXT_MODEL_NAME）"""
+        return self.get('TEXT_MODEL_NAME', 'z-ai/glm4.7')
 
     def get_vision_model(self) -> str:
-        """获取视觉模型名称"""
-        return self.get('DEFAULT_VISION_MODEL', 'moonshotai/kimi-k2-instruct')
+        """获取视觉模型名称（VISION_MODEL_NAME）"""
+        return self.get('VISION_MODEL_NAME', 'moonshotai/kimi-k2-instruct')
 
     def get_available_models(self) -> List[str]:
         """获取可用模型列表"""

@@ -6,6 +6,7 @@ Flet 聊天窗口 - 现代化AI聊天界面
 
 import flet as ft
 import threading
+from pathlib import Path
 from typing import Optional, Any
 from .chat_controller import ChatController
 
@@ -13,16 +14,18 @@ from .chat_controller import ChatController
 class FletChatWindow:
     """Flet 聊天窗口类"""
 
-    def __init__(self, model=None, title: str = "AI桌面助手"):
+    def __init__(self, model=None, title: str = "AI桌面助手", enable_global_hotkey: bool = True):
         """
         初始化Flet聊天窗口
 
         Args:
             model: AI模型实例
             title: 窗口标题
+            enable_global_hotkey: 是否启用全局快捷键（默认True，设为False可避免与主程序冲突）
         """
         self.model = model
         self.title = title
+        self.enable_global_hotkey = enable_global_hotkey
         self.page: Optional[ft.Page] = None
 
         # 创建聊天控制器
@@ -45,6 +48,154 @@ class FletChatWindow:
         self.input_field: Optional[ft.TextField] = None
         self.send_button: Optional[ft.IconButton] = None
         self.char_count: Optional[ft.Text] = None
+        self.upload_button: Optional[ft.IconButton] = None
+
+        # 视觉模型和图片分析控制器
+        self.vision_model = None
+        self.image_controller = None
+
+        # 全局快捷键管理器和屏幕选择器
+        self.hotkey_manager = None
+        self.screen_selector = None
+
+        # 标记：是否已初始化
+        self._vision_initialized = False
+        self._hotkey_initialized = False
+
+    def _init_vision_model(self):
+        """初始化视觉模型和图片分析控制器"""
+        try:
+            from ..model.vision_model import create_vision_model
+            from ..model.config_loader import model_config_loader
+            from .image_analysis_controller import ImageAnalysisController
+            from ..config.defaults import ScreenAnalysisDefaults
+
+            # 获取视觉模型配置
+            vision_model_type = model_config_loader.get_vision_model_type()
+            vision_model_config = model_config_loader.get_vision_model_config(vision_model_type)
+
+            # 检查 API key
+            api_key = vision_model_config.get("api_key")
+            if not api_key:
+                print("视觉模型初始化跳过: 未配置 NVIDIA_API_KEY")
+                print("提示: 在 .env 文件中设置 NVIDIA_API_KEY 即可启用图片识别功能")
+                self.vision_model = None
+                self.image_controller = None
+                return
+
+            # 创建视觉模型
+            self.vision_model = create_vision_model(
+                api_key=api_key,
+                model=vision_model_config.get("model"),
+                temperature=vision_model_config.get("temperature"),
+                max_tokens=vision_model_config.get("max_tokens"),
+                top_p=vision_model_config.get("top_p")
+            )
+
+            # 创建图片分析控制器
+            self.image_controller = ImageAnalysisController(self.vision_model)
+
+            # 设置回调
+            self.image_controller.set_callbacks(
+                on_result=self._on_image_analysis_result,
+                on_error=self._on_image_analysis_error
+            )
+
+            print(f"视觉模型初始化成功: {vision_model_config.get('model')}")
+
+        except FileNotFoundError as e:
+            print(f"视觉模型初始化跳过: 配置文件未找到 - {e}")
+            self.vision_model = None
+            self.image_controller = None
+        except PermissionError as e:
+            print(f"视觉模型初始化跳过: 权限错误 - {e}")
+            self.vision_model = None
+            self.image_controller = None
+        except OSError as e:
+            print(f"视觉模型初始化跳过: 系统错误 - {e}")
+            self.vision_model = None
+            self.image_controller = None
+        except Exception as e:
+            print(f"视觉模型初始化失败: {e}")
+            self.vision_model = None
+            self.image_controller = None
+
+    def _on_image_analysis_result(self, result: str):
+        """图片分析结果回调"""
+        self._add_message_to_ui("assistant", result)
+
+    def _on_image_analysis_error(self, error: str):
+        """图片分析错误回调"""
+        self._add_message_to_ui("error", error)
+
+    def _init_hotkey_and_selector(self):
+        """初始化全局快捷键和屏幕选择器"""
+        try:
+            from .global_hotkey_manager import GlobalHotkeyManager
+            from .screen_selector import ScreenSelector
+
+            # 创建屏幕选择器（这个通常不会失败）
+            self.screen_selector = ScreenSelector(
+                on_select_callback=self._on_region_selected
+            )
+
+            # 创建全局快捷键管理器
+            self.hotkey_manager = GlobalHotkeyManager(
+                on_f2_callback=self._on_f2_pressed
+            )
+
+            # 启动监听（可能失败，但不影响主程序）
+            success = self.hotkey_manager.start_listening()
+            if success:
+                print("全局快捷键监听已启动 (F2触发屏幕选择)")
+            else:
+                print("全局快捷键监听启动失败，F2功能不可用")
+                print("提示: 可能需要以管理员权限运行，或检查 pynput 是否正确安装")
+
+        except ImportError as e:
+            print(f"全局快捷键功能初始化失败（需要安装 pynput）: {e}")
+            print("安装方法: pip install pynput")
+        except OSError as e:
+            print(f"全局快捷键功能初始化失败（系统错误）: {e}")
+            print("提示: 可能需要以管理员权限运行程序")
+        except Exception as e:
+            print(f"全局快捷键功能初始化失败: {e}")
+            import traceback
+            traceback.print_exc()
+
+    def _on_f2_pressed(self):
+        """F2快捷键处理"""
+        if self.screen_selector:
+            self.screen_selector.start_selection()
+
+    def _on_region_selected(self, image_data: bytes, bbox: tuple):
+        """区域选择完成"""
+        location_info = f"区域 {bbox}"
+        self._add_message_to_ui("system", f"📷 正在分析: {location_info}")
+
+        # 在后台线程中分析
+        threading.Thread(
+            target=self._analyze_screenshot,
+            args=(image_data, bbox),
+            daemon=True
+        ).start()
+
+    def _analyze_screenshot(self, image_data: bytes, bbox: tuple):
+        """分析截图（后台线程）"""
+        try:
+            # 调用分析控制器
+            result = self.image_controller.analyze_screenshot(image_data, bbox)
+
+        except Exception as ex:
+            error_msg = f"分析失败: {str(ex)}"
+            self._add_message_to_ui("error", error_msg)
+
+    def cleanup(self):
+        """清理资源"""
+        # 停止全局快捷键监听
+        if self.hotkey_manager:
+            self.hotkey_manager.stop()
+            self.hotkey_manager = None
 
     def build(self, page: ft.Page):
         """
@@ -78,6 +229,16 @@ class FletChatWindow:
         )
 
         page.add(main_container)
+
+        # 在页面创建后初始化视觉模型和快捷键
+        if not self._vision_initialized:
+            self._init_vision_model()
+            self._vision_initialized = True
+
+        # 只在启用全局快捷键时初始化（独立进程通常禁用）
+        if self.enable_global_hotkey and not self._hotkey_initialized:
+            self._init_hotkey_and_selector()
+            self._hotkey_initialized = True
 
         # 添加欢迎消息
         self._add_message_to_ui("system", "🤖 AI助手已就绪，您可以开始对话了！")
@@ -149,6 +310,21 @@ class FletChatWindow:
 
     def _build_input_area(self) -> Any:
         """构建输入区域"""
+        # 图片上传按钮
+        self.upload_button = ft.IconButton(
+            icon=ft.icons.Icons.ADD_PHOTO_ALTERNATE,
+            icon_color=ft.Colors.BLUE,
+            tooltip="上传图片识别",
+            on_click=self._on_upload_image
+        )
+
+        # 快捷键提示
+        shortcut_hint = ft.Text(
+            "F2选择区域",
+            size=10,
+            color=ft.Colors.GREY_600,
+        )
+
         # 字符计数
         self.char_count = ft.Text(
             "0 / 2000",
@@ -182,9 +358,12 @@ class FletChatWindow:
         # 工具栏
         toolbar = ft.Row(
             [
+                self.upload_button,
+                shortcut_hint,
+                ft.VerticalDivider(width=20, color="transparent"),
                 self.char_count,
             ],
-            alignment=ft.MainAxisAlignment.END
+            alignment=ft.MainAxisAlignment.START
         )
 
         # 输入框和按钮
@@ -258,6 +437,82 @@ class FletChatWindow:
         # 添加欢迎消息
         self._add_message_to_ui("system", "🤖 AI助手已就绪，您可以开始对话了！")
 
+    def _on_upload_image(self, e):
+        """处理图片上传 - 使用 tkinter 文件对话框"""
+        if self.image_controller is None:
+            self._add_message_to_ui("error", "视觉模型未初始化，无法使用图片识别功能")
+            return
+
+        # 在后台线程中打开文件选择对话框，避免阻塞 UI
+        threading.Thread(target=self._show_file_dialog, daemon=True).start()
+
+    def _show_file_dialog(self):
+        """显示文件选择对话框（后台线程）"""
+        try:
+            import tkinter as tk
+            from tkinter import filedialog
+
+            # 创建隐藏的 tkinter 根窗口
+            root = tk.Tk()
+            root.withdraw()  # 隐藏主窗口
+            root.lift()  # 提到最前面
+            root.attributes('-topmost', True)
+
+            # 打开文件选择对话框
+            file_path = filedialog.askopenfilename(
+                title="选择图片文件",
+                filetypes=[
+                    ("图片文件", "*.png *.jpg *.jpeg *.bmp *.gif *.webp"),
+                    ("PNG 文件", "*.png"),
+                    ("JPEG 文件", "*.jpg *.jpeg"),
+                    ("所有文件", "*.*")
+                ]
+            )
+
+            # 销毁窗口
+            root.destroy()
+
+            # 如果用户选择了文件
+            if file_path:
+                self._process_selected_file(file_path)
+
+        except Exception as ex:
+            error_msg = f"打开文件对话框失败: {str(ex)}"
+            self._add_message_to_ui("error", error_msg)
+
+    def _process_selected_file(self, file_path: str):
+        """处理用户选择的文件"""
+        try:
+            from pathlib import Path
+            file_name = Path(file_path).name
+
+            self._add_message_to_ui("system", f"📷 正在分析: {file_name}")
+
+            # 在后台线程中分析
+            threading.Thread(
+                target=self._analyze_uploaded_image,
+                args=(file_path,),
+                daemon=True
+            ).start()
+
+        except Exception as ex:
+            error_msg = f"处理文件失败: {str(ex)}"
+            self._add_message_to_ui("error", error_msg)
+
+    def _analyze_uploaded_image(self, file_path: str):
+        """分析上传的图片（后台线程）"""
+        try:
+            # 读取图片
+            with open(file_path, 'rb') as f:
+                image_data = f.read()
+
+            # 调用分析控制器
+            result = self.image_controller.analyze_image_file(file_path, image_data)
+
+        except Exception as ex:
+            error_msg = f"图片分析失败: {str(ex)}"
+            self._add_message_to_ui("error", error_msg)
+
     def _on_message_received(self, message_type: str, content: str):
         """收到消息时的回调"""
         # 在主线程中更新UI
@@ -305,7 +560,14 @@ class FletChatWindow:
         message_bubble = self._create_message_bubble(message_type, content)
 
         self.chat_display.controls.append(message_bubble)
-        self.chat_display.update()
+
+        # 只在页面已设置时才调用 update（避免初始化时的错误）
+        try:
+            if self.page and hasattr(self.chat_display, 'page') and self.chat_display.page:
+                self.chat_display.update()
+        except RuntimeError:
+            # 控件还未添加到页面，跳过更新
+            pass
 
     def _create_table_message_bubble(self, content: str):
         """创建包含表格的消息气泡"""

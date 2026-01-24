@@ -38,12 +38,8 @@ class VisionModel(ModelInterface):
 
     # 支持的视觉模型列表
     SUPPORTED_VISION_MODELS = [
-        "moonshotai/kimi-k2-instruct",
-        "z-ai/glm-4v-9b",
-        "deepseek-ai/deepseek-vl-2",
-        "deepseek-ai/deepseek-vl-1.5-pro",
+        "openai/gpt-oss-120b",
         "meta/llama-3.2-90b-vision-instruct",
-        "nvidia/llama-3.2-nv-locate",
     ]
 
     def __init__(
@@ -77,7 +73,20 @@ class VisionModel(ModelInterface):
             )
 
         self.base_url = base_url or ModelDefaults.NVIDIA_API_BASE_URL
-        self.model_name = model or self.SUPPORTED_VISION_MODELS[0]
+        # 优先使用配置中的 vision_model，如果未提供则使用第一个支持的视觉模型
+        if model:
+            self.model_name = model
+        else:
+            try:
+                from ..config.config_manager import ConfigManager
+                config_mgr = ConfigManager()
+                self.model_name = config_mgr.get("model.vision_model", self.SUPPORTED_VISION_MODELS[0])
+            except ImportError:
+                logger.debug("无法导入 ConfigManager，使用默认视觉模型")
+                self.model_name = self.SUPPORTED_VISION_MODELS[0]
+            except Exception as e:
+                logger.warning(f"读取视觉模型配置失败: {e}，使用默认模型")
+                self.model_name = self.SUPPORTED_VISION_MODELS[0]
         self.temperature = temperature if temperature is not None else ModelDefaults.TEMPERATURE
         self.max_tokens = max_tokens or ModelDefaults.MAX_TOKENS
         self.top_p = top_p if top_p is not None else ModelDefaults.TOP_P

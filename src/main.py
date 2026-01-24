@@ -54,11 +54,15 @@ class ChatWindowLauncher:
             self._create_standalone_script(script_path)
             logger.info("Flet脚本创建成功")
 
-            # 使用subprocess启动独立进程
-            self.chat_process = subprocess.Popen([
-                python_executable,
-                script_path
-            ])
+            # 使用subprocess启动独立进程，捕获错误输出
+            log_file = open(os.path.join(os.path.dirname(__file__), "..", "flet_chat_error.log"), "w")
+            self.chat_process = subprocess.Popen(
+                [python_executable, script_path],
+                stdout=log_file,
+                stderr=subprocess.STDOUT,  # 错误也输出到同一个文件
+                text=True,
+                bufsize=1  # 行缓冲
+            )
             logger.info(f"Flet进程已启动，PID: {self.chat_process.pid}")
 
             self.is_chat_open = True
@@ -82,7 +86,13 @@ class ChatWindowLauncher:
 
 import sys
 import os
+import traceback
 from pathlib import Path
+
+# 启用详细日志
+import logging
+logging.basicConfig(level=logging.DEBUG,
+                   format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 
 # 获取当前脚本的绝对路径
 script_dir = Path(__file__).parent
@@ -98,28 +108,37 @@ os.chdir(str(project_root))
 def main(page):
     """Flet 主函数"""
     try:
+        print("[DEBUG] main() 函数开始执行")
+
         # 重建模型配置
         from src.model.config_loader import model_config_loader
         from src.model.model_factory import create_model
+        print("[DEBUG] 模块导入成功")
 
         # 创建模型
         model = create_model("{model_type}", {model_config})
+        print(f"[DEBUG] 模型创建成功")
 
-        # 启动Flet聊天窗口
+        # 启动Flet聊天窗口（禁用全局快捷键，避免与主进程冲突）
         from src.ui.flet_chat_window import FletChatWindow
+        print("[DEBUG] FletChatWindow 导入成功")
 
-        chat_app = FletChatWindow(model, title="AI助手 - 聊天窗口")
+        chat_app = FletChatWindow(model, title="AI助手 - 聊天窗口", enable_global_hotkey=False)
+        print("[DEBUG] FletChatWindow 实例创建成功")
+
+        print("[DEBUG] 开始调用 build(page)")
         chat_app.build(page)
+        print("[DEBUG] build(page) 执行成功")
 
     except Exception as e:
-        print(f"独立Flet聊天窗口启动失败: {{e}}")
-        import traceback
+        print(f"[ERROR] 独立Flet聊天窗口启动失败: {{e}}")
         traceback.print_exc()
         import flet as ft
         page.error = True
 
 if __name__ == "__main__":
     import flet as ft
+    print("[DEBUG] 程序启动，准备调用 ft.run(main)")
     ft.run(main)  # 使用位置参数，不是 target
 '''
 

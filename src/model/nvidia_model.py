@@ -17,6 +17,7 @@ from openai import OpenAI
 from .model_interface import ModelInterface
 from .model_config import model_config_manager
 from ..config.defaults import ModelDefaults, ErrorDefaults
+from ..config.config_manager import ConfigManager
 from ..exceptions import (
     ModelLoadError,
     ModelInferenceError,
@@ -78,8 +79,17 @@ class NVIDIAModel(ModelInterface):
                 "未设置 NVIDIA_API_KEY 环境变量或配置文件"
             )
 
-        # 模型配置 - 支持热插拔
-        self.model_name = model if isinstance(model, str) else config_manager.get_chat_model()
+        # 模型配置 - 支持热插拔，优先使用配置管理器中的text_model配置
+        if isinstance(model, str):
+            self.model_name = model
+        else:
+            # 优先从 ConfigManager 获取 text_model 配置
+            try:
+                config_mgr = ConfigManager()
+                self.model_name = config_mgr.get("model.text_model", config_manager.get_chat_model())
+            except Exception as e:
+                logger.debug(f"从 ConfigManager 读取 text_model 失败: {e}，使用 ModelConfigManager 的值")
+                self.model_name = config_manager.get_chat_model()
         self.base_url = base_url if isinstance(base_url, str) else config_manager.get_base_url()
 
         # 从配置管理器获取参数，支持覆盖

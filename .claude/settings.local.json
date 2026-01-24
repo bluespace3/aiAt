@@ -2,7 +2,38 @@
   "permissions": {
     "allow": [
       "mcp__github-copilot__get_me",
-      "mcp__github-copilot__create_repository"
+      "mcp__github-copilot__create_repository",
+      "Skill(code-reviewer)",
+      "Bash(dir \"C:\\\\Users\\\\Administrator\\\\.claude\\\\skills\\\\code-reviewer\")",
+      "Bash(del test_model_config.py)",
+      "Bash(python:*)",
+      "WebSearch",
+      "WebFetch(domain:claude.ai)",
+      "Bash(claude mcp --help:*)",
+      "Bash(claude doctor:*)",
+      "Bash(claude mcp remove:*)",
+      "Bash(claude mcp add:*)",
+      "Bash(claude mcp:*)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:www.npmjs.com)",
+      "WebFetch(domain:upstash.com)",
+      "Bash(npx @upstash/context7-mcp:*)",
+      "WebFetch(domain:flet.dev)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -n \"$(git status --porcelain)\" ]; then git add -A && git commit -m \"auto backup: $(date '+%Y-%m-%d %H:%M:%S')\" && echo '代码已自动备份提交'; fi"
+          }
+        ]
+      }
     ]
   }
 }
