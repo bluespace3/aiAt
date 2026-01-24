@@ -191,12 +191,20 @@ class FletChatWindow:
     def _analyze_screenshot(self, image_data: bytes, bbox: tuple):
         """分析截图（后台线程）"""
         try:
+            # 检查视觉模型是否已初始化
+            if not self.image_controller:
+                error_msg = "图片识别功能未启用：请检查 NVIDIA_API_KEY 配置"
+                self._add_message_to_ui("error", error_msg)
+                return
+
             # 调用分析控制器
             result = self.image_controller.analyze_screenshot(image_data, bbox)
 
         except Exception as ex:
             error_msg = f"分析失败: {str(ex)}"
             self._add_message_to_ui("error", error_msg)
+            import traceback
+            traceback.print_exc()
 
     def cleanup(self):
         """清理资源"""
@@ -263,6 +271,23 @@ class FletChatWindow:
         """定期检查临时截图文件"""
         import time
         import os
+        import logging
+
+        logger = logging.getLogger(__name__)
+
+        # 创建专门的日志文件用于调试
+        debug_log_path = os.path.join(os.path.dirname(temp_file), "aiat_screenshot_check.log")
+        debug_log = open(debug_log_path, "a", encoding='utf-8')
+
+        def log_msg(msg):
+            """同时输出到日志文件和标准输出"""
+            timestamp = time.strftime("%Y-%m-%d %H:%M:%S")
+            full_msg = f"[{timestamp}] {msg}\n"
+            debug_log.write(full_msg)
+            debug_log.flush()
+            print(msg)  # 也会被重定向到flet_chat_error.log
+
+        log_msg(f"启动定期检查线程，监控文件: {temp_file}")
 
         try:
             while self._screenshot_check_running:
@@ -274,23 +299,31 @@ class FletChatWindow:
                 try:
                     # 获取文件修改时间
                     current_mtime = os.path.getmtime(temp_file)
+                    log_msg(f"检测到截图文件，修改时间: {current_mtime}, 上次: {self._last_screenshot_time}")
 
-                    # 检查是否是新文件
-                    if current_mtime == self._last_screenshot_time:
+                    # 检查是否是新文件（第一次检测到或修改时间不同）
+                    if self._last_screenshot_time == 0:
+                        log_msg(f"首次检测到截图文件")
+                    elif current_mtime == self._last_screenshot_time:
+                        log_msg(f"文件未变化，跳过")
                         continue
 
                     self._last_screenshot_time = current_mtime
+
+                    log_msg(f"开始处理新截图...")
 
                     # 读取截图数据
                     with open(temp_file, 'rb') as f:
                         image_data = f.read()
 
+                    log_msg(f"截图大小: {len(image_data)} bytes")
+
                     # 删除临时文件
                     try:
                         os.remove(temp_file)
-                        print(f"已删除临时截图文件: {temp_file}")
+                        log_msg(f"已删除临时截图文件: {temp_file}")
                     except Exception as e:
-                        print(f"删除临时文件失败: {e}")
+                        log_msg(f"删除临时文件失败: {e}")
 
                     # 显示提示
                     if self.page:
@@ -299,8 +332,11 @@ class FletChatWindow:
                             "system",
                             "📷 检测到F2快捷键触发的截图，正在分析..."
                         )
+                    else:
+                        log_msg("警告：page对象为None，无法显示消息")
 
                     # 在后台线程中分析
+                    log_msg("启动分析线程...")
                     threading.Thread(
                         target=self._analyze_screenshot,
                         args=(image_data, None),
@@ -308,16 +344,18 @@ class FletChatWindow:
                     ).start()
 
                 except Exception as e:
-                    print(f"定期检查截图失败: {e}")
+                    log_msg(f"定期检查截图失败: {e}")
                     import traceback
-                    traceback.print_exc()
+                    traceback.print_exc(file=debug_log)
 
         except Exception as e:
-            print(f"定期检查线程异常: {e}")
+            log_msg(f"定期检查线程异常: {e}")
             import traceback
-            traceback.print_exc()
+            traceback.print_exc(file=debug_log)
         finally:
             self._screenshot_check_running = False
+            log_msg("定期检查线程已停止")
+            debug_log.close()
 
     def build(self, page: ft.Page):
         """
