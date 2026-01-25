@@ -10,6 +10,8 @@ from typing import Any, Optional
 import flet as ft
 
 from .chat_controller import ChatController
+from ..voice.tts import TTS
+from ..config.config_manager import ConfigManager
 
 
 class FletChatWindow:
@@ -67,6 +69,36 @@ class FletChatWindow:
         self._screenshot_check_running = False
         self._last_screenshot_time = 0  # 上次截图的修改时间
         self._is_page_active = False  # page是否仍然活跃（未销毁）
+
+        # TTS相关属性
+        self.tts = None
+        self.config_manager = None
+
+    def _init_tts(self):
+        """初始化TTS语音合成"""
+        try:
+            # 初始化配置管理器
+            self.config_manager = ConfigManager()
+
+            # 检查是否启用自动TTS
+            auto_tts_enabled = self.config_manager.get("voice.auto_tts_enabled", True)
+            if not auto_tts_enabled:
+                print("TTS已禁用")
+                return
+
+            # 获取TTS配置
+            rate = self.config_manager.get("voice.rate", 250)
+            volume = self.config_manager.get("voice.volume", 0.8)
+            voice_id = self.config_manager.get("voice.voice_id", 0)
+
+            # 初始化TTS引擎
+            self.tts = TTS(rate=rate, volume=volume, voice_id=voice_id)
+            print(f"TTS初始化成功: rate={rate}, volume={volume}")
+
+        except Exception as e:
+            print(f"TTS初始化失败: {e}")
+            import traceback
+            traceback.print_exc()
 
     def _init_vision_model(self):
         """初始化视觉模型和图片分析控制器"""
@@ -132,6 +164,43 @@ class FletChatWindow:
             import logging
 
             logging.getLogger(__name__).info(f"图片分析结果（无法显示到UI）: {result[:100]}...")
+
+    def _speak_response(self, content: str):
+        """语音合成响应内容"""
+        try:
+            # 检查TTS是否已初始化且启用
+            if not self.tts:
+                return
+
+            # 检查是否启用自动TTS
+            if self.config_manager:
+                auto_tts_enabled = self.config_manager.get("voice.auto_tts_enabled", True)
+                if not auto_tts_enabled:
+                    return
+
+            # 过滤空内容
+            if not content or not content.strip():
+                return
+
+            # 过滤系统消息和错误消息
+            if content.startswith(("💭 正在思考", "📷 正在分析", "系统", "错误")):
+                return
+
+            # 在后台线程中执行TTS
+            def tts_thread():
+                try:
+                    self.tts.speak(content, blocking=False)
+                except Exception as e:
+                    print(f"TTS语音合成失败: {e}")
+                    import traceback
+                    traceback.print_exc()
+
+            threading.Thread(target=tts_thread, daemon=True).start()
+
+        except Exception as e:
+            print(f"语音合成异常: {e}")
+            import traceback
+            traceback.print_exc()
 
     def _on_image_analysis_error(self, error: str):
         """图片分析错误回调"""
@@ -215,6 +284,11 @@ class FletChatWindow:
 
         # 停止定期检查线程
         self._screenshot_check_running = False
+
+        # 停止TTS引擎
+        if self.tts:
+            self.tts.stop()
+            self.tts = None
 
         # 停止全局快捷键监听
         if self.hotkey_manager:
@@ -582,7 +656,9 @@ class FletChatWindow:
 
         page.add(main_container)
 
-        # 在页面创建后初始化视觉模型和快捷键
+        # 在页面创建后初始化TTS、视觉模型和快捷键
+        self._init_tts()
+
         if not self._vision_initialized:
             self._init_vision_model()
             self._vision_initialized = True
@@ -855,6 +931,13 @@ class FletChatWindow:
                 if message_type == "stream_end":
                     # 流式输出结束，重置状态
                     self.page.run_thread(self._end_streaming_message, content)
+                    # 触发TTS语音合成
+                    self._speak_response(content)
+                elif message_type == "assistant":
+                    # 非流式模式的助手消息
+                    self.page.run_thread(self._add_message_to_ui, message_type, content)
+                    # 触发TTS语音合成
+                    self._speak_response(content)
                 else:
                     # 使用 run_thread 确保线程安全
                     self.page.run_thread(self._add_message_to_ui, message_type, content)
@@ -862,6 +945,12 @@ class FletChatWindow:
                 # 如果 run_thread 失败，直接调用（Flet会自动处理）
                 if message_type == "stream_end":
                     self._end_streaming_message(content)
+                    # 触发TTS语音合成
+                    self._speak_response(content)
+                elif message_type == "assistant":
+                    self._add_message_to_ui(message_type, content)
+                    # 触发TTS语音合成
+                    self._speak_response(content)
                 else:
                     self._add_message_to_ui(message_type, content)
 
