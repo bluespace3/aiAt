@@ -51,13 +51,33 @@ def record_notification():
         print(f"⚠️ 无法记录通知时间: {e}")
 
 
+def play_quick_beep():
+    """播放快速蜂鸣声（立即播放，无延迟）"""
+    try:
+        if sys.platform == "win32":
+            import winsound
+            # 播放两次短促的蜂鸣表示需要确认
+            winsound.Beep(1000, 100)  # 1000Hz, 100ms
+            winsound.Beep(1000, 100)  # 重复一次
+            return True
+    except Exception:
+        pass
+    return False
+
+
 def main():
     """主函数"""
     # 检查是否应该播放通知（避免过度频繁）
     if not should_notify():
         return  # 跳过
 
-    # 播放确认提示（非阻塞）
+    # 策略：先播放快速蜂鸣声（立即响应），然后播放TTS语音（可选）
+    # 这样用户可以立即知道需要确认，不需要等待TTS初始化
+
+    # 步骤1: 立即播放蜂鸣声
+    play_quick_beep()
+
+    # 步骤2: 异步播放TTS语音（不阻塞确认对话框显示）
     notifier = TTSNotifier()
     notifier.notify_confirmation(blocking=False)
 
