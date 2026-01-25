@@ -19,7 +19,8 @@ class SettingsWindow:
         self.window.title("AI宠物设置")
         self.window.geometry("400x500")
         self.window.transient(parent)
-        self.window.grab_set()
+        # 移除 grab_set() 以避免潜在的显示问题
+        # self.window.grab_set()
 
         # 配置文件路径
         self.config_file = Path(__file__).parent.parent / "config" / "settings.json"

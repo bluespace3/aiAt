@@ -44,7 +44,8 @@
       "Bash(claude hook:*)",
       "Bash(claude config get:*)",
       "Bash(PYTHONPATH=D:\\\\code\\\\py\\\\aiAt\\\\src pytest:*)",
-      "Bash(venv/Scripts/python.exe:*)"
+      "Bash(venv/Scripts/python.exe:*)",
+      "Bash(ls:*)"
     ]
   }
 }
