@@ -58,8 +58,17 @@ def import_src_module(module_name: str):
         模块对象，失败返回None
     """
     try:
-        add_src_to_path()
-        return __import__(module_name, fromlist=[''])
+        # 确保src在路径中
+        src_path = get_src_path()
+        src_str = str(src_path)
+
+        # 只添加一次
+        if src_str not in sys.path:
+            sys.path.insert(0, src_str)
+
+        # 使用importlib来正确处理模块导入
+        import importlib
+        return importlib.import_module(module_name)
     except ImportError as e:
         print(f"⚠️ 无法导入模块 {module_name}: {e}")
         return None
