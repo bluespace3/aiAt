@@ -179,6 +179,14 @@ class FloatingIcon:
         """处理右键菜单操作"""
         if action == "exit":
             self.root.quit()
+        elif action == "settings":
+            # 打开设置窗口
+            try:
+                from .settings import SettingsWindow
+                settings_window = SettingsWindow(self.root)
+                settings_window.show()
+            except Exception as e:
+                logger.error(f"打开设置窗口失败: {e}", exc_info=True)
         # 其他操作由主窗口处理
 
     def show(self):

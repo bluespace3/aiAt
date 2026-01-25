@@ -40,7 +40,8 @@ class ConfigManager:
                 "volume": VoiceDefaults.DEFAULT_VOLUME,
                 "voice_id": 0,
                 "language": VoiceDefaults.DEFAULT_LANGUAGE,
-                "energy_threshold": VoiceDefaults.DEFAULT_ENERGY_THRESHOLD
+                "energy_threshold": VoiceDefaults.DEFAULT_ENERGY_THRESHOLD,
+                "auto_tts_enabled": VoiceDefaults.DEFAULT_AUTO_TTS_ENABLED
             },
             "screen": {
                 "ocr_enabled": True,
@@ -226,6 +227,7 @@ class ConfigManager:
             voice_config = self.get_section("voice")
             assert isinstance(voice_config.get("rate", 0), int) and 50 <= voice_config.get("rate", 0) <= 300
             assert isinstance(voice_config.get("volume", 0.0), (int, float)) and 0.0 <= voice_config.get("volume", 0.0) <= 1.0
+            assert isinstance(voice_config.get("auto_tts_enabled", True), bool)
 
             # 验证屏幕配置
             screen_config = self.get_section("screen")

@@ -34,7 +34,8 @@ class SettingsWindow:
                 "enabled": True,
                 "rate": 150,
                 "volume": 0.8,
-                "voice_id": 0
+                "voice_id": 0,
+                "auto_tts_enabled": True
             },
             "screen": {
                 "ocr_enabled": True,
@@ -116,6 +117,14 @@ class SettingsWindow:
             text="启用语音交互",
             variable=tk.BooleanVar(value=voice_settings.get("enabled", True)),
             command=lambda: self.update_setting("voice", "enabled", not voice_settings.get("enabled", True))
+        ).pack(anchor=tk.W, pady=5)
+
+        # 自动TTS启用
+        ttk.Checkbutton(
+            parent,
+            text="启用自动语音回复",
+            variable=tk.BooleanVar(value=voice_settings.get("auto_tts_enabled", True)),
+            command=lambda: self.update_setting("voice", "auto_tts_enabled", not voice_settings.get("auto_tts_enabled", True))
         ).pack(anchor=tk.W, pady=5)
 
         # 语速

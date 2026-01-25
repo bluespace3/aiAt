@@ -110,6 +110,7 @@ class VoiceDefaults:
     MIN_VOICE_RATE: Final[int] = 50
     MAX_VOICE_RATE: Final[int] = 300
     DEFAULT_VOLUME: Final[float] = 0.8
+    DEFAULT_AUTO_TTS_ENABLED: Final[bool] = True
 
     # 语音识别超时
     LISTEN_TIMEOUT: Final[float] = 5.0
