@@ -38,7 +38,10 @@
       "Bash(pre-commit run --all-files)",
       "Bash(del:*)",
       "Bash(cmd:*)",
-      "Bash(set:*)"
+      "Bash(set:*)",
+      "Bash(echo:*)",
+      "Bash(dir:*)",
+      "Bash(claude hook:*)"
     ]
   }
 }

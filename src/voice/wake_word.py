@@ -26,10 +26,14 @@ class WakeWordDetector:
         self.callback = None
         self.listening_thread = None
 
-        # 配置低功耗监听
-        self.recognizer.energy_threshold = 200
-        self.recognizer.dynamic_energy_threshold = True
+        # 配置监听 - 使用固定阈值（和测试成功的脚本一致）
+        self.recognizer.dynamic_energy_threshold = False  # 关键！禁用动态阈值
+        self.recognizer.energy_threshold = 40  # 固定阈值40（高灵敏度）
         self.recognizer.pause_threshold = 0.5
+
+        # Vosk模型缓存（避免重复加载）
+        self._vosk_model = None
+        self._vosk_recognizer = None
 
     def start_listening(self, callback: Callable[[str], None]):
         """
@@ -44,9 +48,8 @@ class WakeWordDetector:
 
         try:
             self.microphone = sr.Microphone()
-            with self.microphone as source:
-                logger.info("正在校准麦克风用于唤醒词检测...")
-                self.recognizer.adjust_for_ambient_noise(source, duration=1)
+            # 跳过校准，使用固定阈值（和测试成功的脚本一致）
+            logger.info(f"使用固定能量阈值: {self.recognizer.energy_threshold}（动态阈值已禁用）")
 
             self.callback = callback
             self.is_listening = True
@@ -78,19 +81,27 @@ class WakeWordDetector:
                     audio = self.recognizer.listen(source, timeout=3, phrase_time_limit=3)
 
                 # 尝试识别
+                logger.debug("音频录制完成，开始识别...")
                 text = self._recognize_audio(audio)
+                logger.debug(f"识别结果: '{text}'")
+
                 if text:
+                    logger.info(f"识别到内容: {text}")
                     detected_word = self._check_wake_words(text)
                     if detected_word:
-                        logger.info(f"检测到唤醒词: {detected_word}")
+                        logger.info(f"✅ 检测到唤醒词: {detected_word}")
                         if self.callback:
                             self.callback(detected_word)
+                    else:
+                        logger.debug(f"不是唤醒词，继续监听...")
 
             except sr.WaitTimeoutError:
                 # 超时是正常的，继续监听
+                logger.debug("监听超时，继续...")
                 continue
             except sr.UnknownValueError:
                 # 无法识别，继续监听
+                logger.debug("无法识别语音，继续...")
                 continue
             except sr.RequestError as e:
                 logger.error(f"语音识别服务错误: {e}")
@@ -113,20 +124,48 @@ class WakeWordDetector:
             return ""
 
     def _recognize_offline(self, audio) -> str:
-        """离线语音识别"""
+        """离线语音识别（使用Vosk）"""
         try:
             # 尝试使用Vosk
             from vosk import Model, KaldiRecognizer
             import json
 
             model_path = ScreenDefaults.DEFAULT_VOSK_MODEL_PATH
-            model = Model(model_path)
-            recognizer = KaldiRecognizer(model, 16000)
 
+            # 复用模型和识别器（关键优化！）
+            if self._vosk_model is None or self._vosk_recognizer is None:
+                logger.debug("首次加载Vosk模型...")
+                self._vosk_model = Model(model_path)
+                self._vosk_recognizer = KaldiRecognizer(self._vosk_model, 16000)
+                logger.debug("Vosk模型加载完成")
+
+            model = self._vosk_model
+            recognizer = self._vosk_recognizer
+
+            # 转换音频数据
             audio_data = audio.get_wav_data(convert_rate=16000, convert_width=2)
-            if recognizer.AcceptWaveform(audio_data):
-                result = json.loads(recognizer.Result())
-                return result.get("text", "")
+
+            # 分块处理音频数据（关键！）
+            chunk_size = 4000
+            results = []
+
+            for i in range(0, len(audio_data), chunk_size):
+                chunk = audio_data[i:i + chunk_size]
+                if recognizer.AcceptWaveform(chunk):
+                    result = json.loads(recognizer.Result())
+                    text = result.get("text", "")
+                    if text:
+                        results.append(text)
+
+            # 获取最终剩余结果（关键！）
+            final_result = json.loads(recognizer.FinalResult())
+            final_text = final_result.get("text", "")
+            if final_text:
+                results.append(final_text)
+
+            # 合并所有识别结果
+            if results:
+                return "".join(results)
 
         except (ImportError, FileNotFoundError):
             pass

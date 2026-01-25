@@ -21,16 +21,20 @@ class ASR:
     def __init__(self, language: str = None, energy_threshold: int = None):
         self.recognizer = sr.Recognizer()
         self.language = language or VoiceDefaults.DEFAULT_LANGUAGE
-        self.energy_threshold = energy_threshold or VoiceDefaults.DEFAULT_ENERGY_THRESHOLD
+        self.energy_threshold = energy_threshold or 40  # 默认阈值40
         self.microphone = None
         self.is_listening = False
         self.callback_queue = queue.Queue()
         self.listening_thread = None
 
-        # 配置语音识别器 - 使用配置常量
+        # 配置语音识别器 - 使用固定阈值
         self.recognizer.energy_threshold = self.energy_threshold
-        self.recognizer.dynamic_energy_threshold = True
+        self.recognizer.dynamic_energy_threshold = False  # 禁用动态阈值
         self.recognizer.pause_threshold = VoiceDefaults.PAUSE_THRESHOLD
+
+        # Vosk模型缓存（避免重复加载）
+        self._vosk_model = None
+        self._vosk_recognizer = None
 
     def start_listening(self, callback: Callable[[str], None] = None):
         """
@@ -45,12 +49,8 @@ class ASR:
 
         try:
             self.microphone = sr.Microphone()
-            with self.microphone as source:
-                logger.info("正在校准麦克风...")
-                self.recognizer.adjust_for_ambient_noise(
-                    source,
-                    duration=VoiceDefaults.CALIBRATION_DURATION
-                )
+            # 跳过校准，使用固定阈值
+            logger.info(f"使用固定能量阈值: {self.recognizer.energy_threshold}（动态阈值已禁用）")
 
             self.is_listening = True
             self.listening_thread = threading.Thread(
@@ -135,11 +135,27 @@ class ASR:
                 convert_width=2
             )
 
-            if recognizer.AcceptWaveform(audio_data):
-                result = json.loads(recognizer.Result())
-                text = result.get("text", "")
-                if text:
-                    return text
+            # 分块处理音频数据（关键！）
+            chunk_size = 4000
+            results = []
+
+            for i in range(0, len(audio_data), chunk_size):
+                chunk = audio_data[i:i + chunk_size]
+                if recognizer.AcceptWaveform(chunk):
+                    result = json.loads(recognizer.Result())
+                    text = result.get("text", "")
+                    if text:
+                        results.append(text)
+
+            # 获取最终剩余结果（关键！）
+            final_result = json.loads(recognizer.FinalResult())
+            final_text = final_result.get("text", "")
+            if final_text:
+                results.append(final_text)
+
+            # 合并所有识别结果
+            if results:
+                return "".join(results)
 
         except ImportError:
             logger.debug("Vosk未安装，跳过离线识别")
