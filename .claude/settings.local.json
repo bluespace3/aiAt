@@ -41,7 +41,8 @@
       "Bash(set:*)",
       "Bash(echo:*)",
       "Bash(dir:*)",
-      "Bash(claude hook:*)"
+      "Bash(claude hook:*)",
+      "Bash(claude config get:*)"
     ]
   }
 }
