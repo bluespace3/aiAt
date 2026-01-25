@@ -62,5 +62,341 @@
   {
     "role": "assistant",
     "content": "下面是一个 **3 列 2 行** 的对比表格，简要概括了 Python、Java 与 C++ 的核心特点和常见适用场景：\n\n| 语言 | 主要特点 | 适用场景 |\n|------|----------|----------|\n| **Python** | - 语法简洁、可读性强<br>- 动态类型、解释执行<br>- 丰富的标准库与第三方生态（如数据科学、Web 开发） | - 快速原型开发<br>- 数据分析、机器学习<br>- 脚本自动化、教学 |\n| **Java** | - 静态类型、编译后运行在 JVM 上<br>- “一次编写，到处运行”<br>- 强大的并发模型与企业级框架（Spring、Hibernate） | - 大型企业级系统<br>- 跨平台桌面/移动应用（Android）<br>- 高并发服务器后端 |\n| **C++** | - 静态类型、编译型语言<br>- 直接内存管理、零开销抽象<br>- 支持面向对象、泛型、元编程 | - 高性能计算、游戏引擎<br>- 系统/嵌入式开发<br>- 实时渲染、图形库 |"
+  },
+  {
+    "role": "user",
+    "content": "测试消息"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "流式测试"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "流式测试"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "测试"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "第一条消息"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "第二条消息"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "第三条消息"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "消息0"
+  },
+  {
+    "role": "assistant",
+    "content": "响应1"
+  },
+  {
+    "role": "user",
+    "content": "消息1"
+  },
+  {
+    "role": "assistant",
+    "content": "响应2"
+  },
+  {
+    "role": "user",
+    "content": "消息2"
+  },
+  {
+    "role": "assistant",
+    "content": "响应3"
+  },
+  {
+    "role": "user",
+    "content": "并发消息0"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "并发消息1"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "并发消息2"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "测试"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "测试"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "消息0"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "消息1"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "消息2"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "测试"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "线程消息0"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "线程消息1"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "线程消息2"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "线程消息3"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "线程消息4"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "测试消息"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "流式测试"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "流式测试"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "测试"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "消息0"
+  },
+  {
+    "role": "assistant",
+    "content": "响应1"
+  },
+  {
+    "role": "user",
+    "content": "消息1"
+  },
+  {
+    "role": "assistant",
+    "content": "响应2"
+  },
+  {
+    "role": "user",
+    "content": "消息2"
+  },
+  {
+    "role": "assistant",
+    "content": "响应3"
+  },
+  {
+    "role": "user",
+    "content": "并发消息0"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "并发消息1"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "并发消息2"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "测试"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "测试"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "测试"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "线程消息0"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "线程消息1"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "线程消息2"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "线程消息3"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
+  },
+  {
+    "role": "user",
+    "content": "线程消息4"
+  },
+  {
+    "role": "assistant",
+    "content": "这是一个测试响应"
   }
 ]
