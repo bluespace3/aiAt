@@ -15,8 +15,13 @@ from ..config.defaults import LogDefaults
 class LoggerManager:
     """日志管理器类"""
 
-    def __init__(self, log_file: str = None, log_level: str = None,
-                 max_bytes: int = None, backup_count: int = None):
+    def __init__(
+        self,
+        log_file: str = None,
+        log_level: str = None,
+        max_bytes: int = None,
+        backup_count: int = None,
+    ):
         """
         初始化日志管理器
 
@@ -40,17 +45,11 @@ class LoggerManager:
     def _setup_logger(self):
         """设置日志配置 - 使用配置常量"""
         # 创建日志格式 - 使用配置常量
-        formatter = logging.Formatter(
-            LogDefaults.LOG_FORMAT,
-            datefmt=LogDefaults.LOG_DATE_FORMAT
-        )
+        formatter = logging.Formatter(LogDefaults.LOG_FORMAT, datefmt=LogDefaults.LOG_DATE_FORMAT)
 
         # 创建文件处理器（带轮转）
         file_handler = logging.handlers.RotatingFileHandler(
-            self.log_file,
-            maxBytes=self.max_bytes,
-            backupCount=self.backup_count,
-            encoding='utf-8'
+            self.log_file, maxBytes=self.max_bytes, backupCount=self.backup_count, encoding="utf-8"
         )
         file_handler.setFormatter(formatter)
 
@@ -101,7 +100,7 @@ class LoggerManager:
             "platform": platform.platform(),
             "python_version": sys.version,
             "processor": platform.processor(),
-            "architecture": platform.architecture()
+            "architecture": platform.architecture(),
         }
 
         self.logger.info(f"系统信息: {system_info}")

@@ -6,7 +6,8 @@
 
 import logging
 import threading
-from typing import Optional, Callable
+from typing import Callable, Optional
+
 from ..model.model_interface import ModelInterface
 from ..ui.pet_window import AIPetWindow
 
@@ -28,7 +29,7 @@ class SilentMode:
         self.trigger_config = {
             "wake_words": self.config.get("wake_words", ["小助手", "你好", "hello"]),
             "text_selection": self.config.get("text_selection", True),
-            "double_click": self.config.get("double_click", True)
+            "double_click": self.config.get("double_click", True),
         }
 
     def activate(self):
@@ -69,9 +70,7 @@ class SilentMode:
         try:
             from ..voice.wake_word import WakeWordDetector
 
-            self.wake_word_detector = WakeWordDetector(
-                wake_words=self.trigger_config["wake_words"]
-            )
+            self.wake_word_detector = WakeWordDetector(wake_words=self.trigger_config["wake_words"])
 
             def wake_word_callback(wake_word: str):
                 self._handle_wake_word(wake_word)
@@ -95,6 +94,7 @@ class SilentMode:
         """启动事件监听"""
         try:
             from ..utils.event_listener import EventListener
+
             listener = EventListener()
 
             # 监听文本选择事件（如果启用）
@@ -169,6 +169,7 @@ class SilentMode:
             # 限制识别时间（例如10秒）
             def stop_after_timeout():
                 import time
+
                 time.sleep(10)
                 asr.stop_listening()
 
@@ -211,6 +212,7 @@ class SilentMode:
 
             # 语音合成（如果可用）
             from ..voice.tts import TTS
+
             tts = TTS()
             tts.speak(response)
 

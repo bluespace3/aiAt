@@ -1,14 +1,24 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Claude Code Stop Hook with Auto-commit
-在会话结束时自动提交未提交的更改并播放完成声音
+Claude Code Stop Hook with Auto-commit and Code Formatting
+在会话结束时自动格式化代码、提交未提交的更改并播放完成声音
 """
 
 import subprocess
 import sys
 import os
 import datetime
+from pathlib import Path
+
+# 添加hook_utils到路径
+hook_utils_path = Path(__file__).parent / "hook_utils"
+if str(hook_utils_path) not in sys.path:
+    sys.path.insert(0, str(hook_utils_path))
+
+from tts_notifier import TTSNotifier
+from code_formatter import CodeFormatter
+
 
 def has_git_changes():
     """检查是否有git更改（包括未跟踪的文件）"""
@@ -29,6 +39,7 @@ def has_git_changes():
     except Exception as e:
         print(f"检查git状态时出错: {e}")
         return False
+
 
 def safe_git_add():
     """安全地添加文件到git，跳过有问题的文件"""
@@ -78,6 +89,17 @@ def safe_git_add():
         print(f"添加文件时出错: {e}")
         return False
 
+
+def format_code():
+    """格式化Python代码"""
+    try:
+        formatter = CodeFormatter(line_length=100, timeout=30)
+        return formatter.format_python_files()
+    except Exception as e:
+        print(f"⚠️ 代码格式化失败: {e}")
+        return False
+
+
 def auto_commit():
     """自动提交更改"""
     try:
@@ -107,34 +129,42 @@ def auto_commit():
         print(f"❌ 自动提交时出错: {e}")
         return False
 
-def play_complete_sound():
-    """播放完成通知声音"""
-    try:
-        if sys.platform == "win32":
-            try:
-                import winsound
-                winsound.Beep(800, 300)  # 800Hz, 300ms
-            except ImportError:
-                pass
-        print("✅ 任务完成通知已发送")
-    except Exception as e:
-        print(f"播放声音时出错: {e}")
 
 def main():
     """主函数"""
     print("Claude Code Stop Hook 运行中...")
 
+    # 步骤1: 格式化Python代码（如果有变更）
+    formatted = False
     if has_git_changes():
-        print("发现未提交的更改，正在自动提交...")
+        print("发现未提交的更改，正在格式化代码...")
+        formatted = format_code()
+        if formatted:
+            print("✅ 代码格式化完成")
+        else:
+            print("⚠️ 代码格式化失败，但继续执行")
+
+    # 步骤2: 自动提交（如果有变更）
+    if has_git_changes():
+        print("正在自动提交...")
         if auto_commit():
             print("✅ 代码备份完成")
         else:
-            print("⚠️  自动提交失败，但继续执行")
+            print("⚠️ 自动提交失败，但继续执行")
     else:
         print("没有发现未提交的更改")
 
-    # 播放完成通知声音
-    play_complete_sound()
+    # 步骤3: 播放完成通知声音
+    notifier = TTSNotifier()
+    if formatted:
+        # 如果格式化了代码，播放格式化通知
+        notifier.notify_formatted(blocking=False)
+        # 然后播放完成通知
+        notifier.notify_complete(blocking=False)
+    else:
+        # 否则只播放完成通知
+        notifier.notify_complete(blocking=False)
+
 
 if __name__ == "__main__":
     main()

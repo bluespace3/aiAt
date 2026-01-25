@@ -4,17 +4,14 @@
 AI宠物窗口 - 悬浮图标 + 聊天框窗口
 """
 
+import threading
 import tkinter as tk
 from tkinter import ttk
-import threading
-from .floating_icon import FloatingIcon
+
+from ..config.defaults import AppInfo, LogDefaults, WindowDefaults
 from .chat_window import ChatWindow
+from .floating_icon import FloatingIcon
 from .tray_icon import TrayIcon
-from ..config.defaults import (
-    WindowDefaults,
-    AppInfo,
-    LogDefaults
-)
 
 
 class AIPetWindow:
@@ -40,8 +37,9 @@ class AIPetWindow:
 
     def open_chat(self):
         """打开聊天框"""
-        from .pyqt_chat_window import PyQtChatWindow
         from PyQt6.QtWidgets import QApplication
+
+        from .pyqt_chat_window import PyQtChatWindow
 
         # 确保 QApplication 已创建（PyQt6 要求）
         if not QApplication.instance():
@@ -110,7 +108,7 @@ class AIPetWindow:
     def _safe_add_message(self, message: str):
         """安全地添加消息（在主线程中调用）"""
         try:
-            if hasattr(self.chat_window, '_add_message'):
+            if hasattr(self.chat_window, "_add_message"):
                 self.chat_window._add_message("system", message)
         except Exception:
             pass  # 忽略UI更新错误

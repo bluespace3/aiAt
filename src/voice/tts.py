@@ -4,11 +4,12 @@
 语音合成模块 - TTS实现
 """
 
-import pyttsx3
-import threading
-import queue
 import logging
+import queue
+import threading
 from typing import Optional
+
+import pyttsx3
 
 logger = logging.getLogger(__name__)
 
@@ -32,14 +33,14 @@ class TTS:
         """配置语音引擎"""
         try:
             # 设置语速
-            self.engine.setProperty('rate', self.rate)
+            self.engine.setProperty("rate", self.rate)
             # 设置音量
-            self.engine.setProperty('volume', self.volume)
+            self.engine.setProperty("volume", self.volume)
 
             # 获取可用的语音
-            voices = self.engine.getProperty('voices')
+            voices = self.engine.getProperty("voices")
             if voices and len(voices) > self.voice_id:
-                self.engine.setProperty('voice', voices[self.voice_id].id)
+                self.engine.setProperty("voice", voices[self.voice_id].id)
             else:
                 logger.warning("指定的语音ID不可用，使用默认语音")
 
@@ -108,26 +109,26 @@ class TTS:
     def set_rate(self, rate: int):
         """设置语速"""
         self.rate = rate
-        self.engine.setProperty('rate', rate)
+        self.engine.setProperty("rate", rate)
 
     def set_volume(self, volume: float):
         """设置音量"""
         self.volume = volume
-        self.engine.setProperty('volume', volume)
+        self.engine.setProperty("volume", volume)
 
     def set_voice(self, voice_id: int):
         """设置语音"""
         self.voice_id = voice_id
-        voices = self.engine.getProperty('voices')
+        voices = self.engine.getProperty("voices")
         if voices and len(voices) > voice_id:
-            self.engine.setProperty('voice', voices[voice_id].id)
+            self.engine.setProperty("voice", voices[voice_id].id)
         else:
             logger.warning("指定的语音ID不可用")
 
     def get_available_voices(self):
         """获取可用的语音列表"""
         try:
-            return self.engine.getProperty('voices')
+            return self.engine.getProperty("voices")
         except Exception as e:
             logger.error(f"获取语音列表失败: {e}")
             return []

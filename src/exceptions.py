@@ -7,7 +7,7 @@
 用于更精确地捕获和处理不同类型的错误。
 """
 
-from typing import Optional, Any
+from typing import Any, Optional
 
 
 # ==================== 基础异常类 ====================
@@ -47,10 +47,7 @@ class ConfigFileNotFoundError(ConfigurationError):
     """配置文件未找到异常"""
 
     def __init__(self, file_path: str):
-        super().__init__(
-            f"配置文件未找到: {file_path}",
-            {"file_path": file_path}
-        )
+        super().__init__(f"配置文件未找到: {file_path}", {"file_path": file_path})
         self.file_path = file_path
 
 
@@ -60,7 +57,7 @@ class ConfigValidationError(ConfigurationError):
     def __init__(self, config_key: str, expected: Any, actual: Any):
         super().__init__(
             f"配置验证失败: {config_key}",
-            {"config_key": config_key, "expected": expected, "actual": actual}
+            {"config_key": config_key, "expected": expected, "actual": actual},
         )
         self.config_key = config_key
 
@@ -70,8 +67,7 @@ class ConfigParseError(ConfigurationError):
 
     def __init__(self, file_path: str, parse_error: str):
         super().__init__(
-            f"配置文件解析失败: {file_path}",
-            {"file_path": file_path, "parse_error": parse_error}
+            f"配置文件解析失败: {file_path}", {"file_path": file_path, "parse_error": parse_error}
         )
 
 
@@ -91,10 +87,7 @@ class VoiceDeviceNotFoundError(VoiceError):
     """语音设备未找到异常"""
 
     def __init__(self, device_type: str = "麦克风"):
-        super().__init__(
-            f"语音设备未找到: {device_type}",
-            {"device_type": device_type}
-        )
+        super().__init__(f"语音设备未找到: {device_type}", {"device_type": device_type})
         self.device_type = device_type
 
 
@@ -102,10 +95,7 @@ class VoicePermissionError(VoiceError):
     """语音权限错误异常"""
 
     def __init__(self, permission: str):
-        super().__init__(
-            f"缺少必要的语音权限: {permission}",
-            {"permission": permission}
-        )
+        super().__init__(f"缺少必要的语音权限: {permission}", {"permission": permission})
 
 
 class TTSError(VoiceError):
@@ -131,20 +121,14 @@ class ScreenshotError(ScreenError):
     """截图失败异常"""
 
     def __init__(self, reason: str = "未知原因"):
-        super().__init__(
-            f"截图失败: {reason}",
-            {"reason": reason}
-        )
+        super().__init__(f"截图失败: {reason}", {"reason": reason})
 
 
 class ScreenPermissionError(ScreenError):
     """屏幕访问权限错误异常"""
 
     def __init__(self):
-        super().__init__(
-            "缺少屏幕访问权限",
-            {"required_permission": "screen_capture"}
-        )
+        super().__init__("缺少屏幕访问权限", {"required_permission": "screen_capture"})
 
 
 # ==================== AI模型相关异常 ====================
@@ -157,8 +141,7 @@ class ModelLoadError(ModelError):
 
     def __init__(self, model_name: str, reason: str = "未知原因"):
         super().__init__(
-            f"模型加载失败: {model_name}",
-            {"model_name": model_name, "reason": reason}
+            f"模型加载失败: {model_name}", {"model_name": model_name, "reason": reason}
         )
         self.model_name = model_name
 
@@ -167,20 +150,14 @@ class ModelInferenceError(ModelError):
     """模型推理失败异常"""
 
     def __init__(self, model_name: str, error: str):
-        super().__init__(
-            f"模型推理失败: {model_name}",
-            {"model_name": model_name, "error": error}
-        )
+        super().__init__(f"模型推理失败: {model_name}", {"model_name": model_name, "error": error})
 
 
 class ModelNotAvailableError(ModelError):
     """模型不可用异常"""
 
     def __init__(self, model_name: str):
-        super().__init__(
-            f"模型不可用: {model_name}",
-            {"model_name": model_name}
-        )
+        super().__init__(f"模型不可用: {model_name}", {"model_name": model_name})
 
 
 class ModelTimeoutError(ModelError):
@@ -189,7 +166,7 @@ class ModelTimeoutError(ModelError):
     def __init__(self, model_name: str, timeout: float):
         super().__init__(
             f"模型响应超时: {model_name} ({timeout}秒)",
-            {"model_name": model_name, "timeout": timeout}
+            {"model_name": model_name, "timeout": timeout},
         )
 
 
@@ -221,10 +198,7 @@ class PermissionDeniedError(SecurityError):
     """权限拒绝异常"""
 
     def __init__(self, permission: str):
-        super().__init__(
-            f"权限拒绝: {permission}",
-            {"permission": permission}
-        )
+        super().__init__(f"权限拒绝: {permission}", {"permission": permission})
 
 
 class DataFilterError(SecurityError):
@@ -232,8 +206,7 @@ class DataFilterError(SecurityError):
 
     def __init__(self, filter_type: str, reason: str):
         super().__init__(
-            f"数据过滤失败: {filter_type}",
-            {"filter_type": filter_type, "reason": reason}
+            f"数据过滤失败: {filter_type}", {"filter_type": filter_type, "reason": reason}
         )
 
 
@@ -243,7 +216,7 @@ class SecurityValidationError(SecurityError):
     def __init__(self, validation_type: str, reason: str):
         super().__init__(
             f"安全验证失败: {validation_type}",
-            {"validation_type": validation_type, "reason": reason}
+            {"validation_type": validation_type, "reason": reason},
         )
 
 
@@ -256,20 +229,14 @@ class ConnectionError(NetworkError):
     """连接错误异常"""
 
     def __init__(self, endpoint: str, reason: str = "未知原因"):
-        super().__init__(
-            f"连接失败: {endpoint}",
-            {"endpoint": endpoint, "reason": reason}
-        )
+        super().__init__(f"连接失败: {endpoint}", {"endpoint": endpoint, "reason": reason})
 
 
 class RequestTimeoutError(NetworkError):
     """请求超时异常"""
 
     def __init__(self, url: str, timeout: float):
-        super().__init__(
-            f"请求超时: {url} ({timeout}秒)",
-            {"url": url, "timeout": timeout}
-        )
+        super().__init__(f"请求超时: {url} ({timeout}秒)", {"url": url, "timeout": timeout})
 
 
 class APIError(NetworkError):
@@ -298,10 +265,7 @@ class FileNotFoundError(FileSystemError):
     """文件未找到异常"""
 
     def __init__(self, file_path: str):
-        super().__init__(
-            f"文件未找到: {file_path}",
-            {"file_path": file_path}
-        )
+        super().__init__(f"文件未找到: {file_path}", {"file_path": file_path})
         self.file_path = file_path
 
 
@@ -309,10 +273,7 @@ class DirectoryNotFoundError(FileSystemError):
     """目录未找到异常"""
 
     def __init__(self, dir_path: str):
-        super().__init__(
-            f"目录未找到: {dir_path}",
-            {"dir_path": dir_path}
-        )
+        super().__init__(f"目录未找到: {dir_path}", {"dir_path": dir_path})
         self.dir_path = dir_path
 
 
@@ -320,20 +281,14 @@ class FileWriteError(FileSystemError):
     """文件写入失败异常"""
 
     def __init__(self, file_path: str, reason: str = "未知原因"):
-        super().__init__(
-            f"文件写入失败: {file_path}",
-            {"file_path": file_path, "reason": reason}
-        )
+        super().__init__(f"文件写入失败: {file_path}", {"file_path": file_path, "reason": reason})
 
 
 class FileReadError(FileSystemError):
     """文件读取失败异常"""
 
     def __init__(self, file_path: str, reason: str = "未知原因"):
-        super().__init__(
-            f"文件读取失败: {file_path}",
-            {"file_path": file_path, "reason": reason}
-        )
+        super().__init__(f"文件读取失败: {file_path}", {"file_path": file_path, "reason": reason})
 
 
 # ==================== UI相关异常 ====================
@@ -352,10 +307,7 @@ class WidgetError(UIError):
     """组件错误异常"""
 
     def __init__(self, widget_name: str, reason: str = "未知原因"):
-        super().__init__(
-            f"组件错误: {widget_name}",
-            {"widget_name": widget_name, "reason": reason}
-        )
+        super().__init__(f"组件错误: {widget_name}", {"widget_name": widget_name, "reason": reason})
 
 
 # ==================== 性能相关异常 ====================
@@ -369,7 +321,7 @@ class ResourceLimitExceededError(PerformanceError):
     def __init__(self, resource_type: str, current: float, limit: float):
         super().__init__(
             f"资源超出限制: {resource_type}",
-            {"resource_type": resource_type, "current": current, "limit": limit}
+            {"resource_type": resource_type, "current": current, "limit": limit},
         )
 
 
@@ -383,8 +335,7 @@ class PluginLoadError(PluginError):
 
     def __init__(self, plugin_name: str, reason: str = "未知原因"):
         super().__init__(
-            f"插件加载失败: {plugin_name}",
-            {"plugin_name": plugin_name, "reason": reason}
+            f"插件加载失败: {plugin_name}", {"plugin_name": plugin_name, "reason": reason}
         )
 
 
@@ -392,20 +343,14 @@ class PluginNotFoundError(PluginError):
     """插件未找到异常"""
 
     def __init__(self, plugin_name: str):
-        super().__init__(
-            f"插件未找到: {plugin_name}",
-            {"plugin_name": plugin_name}
-        )
+        super().__init__(f"插件未找到: {plugin_name}", {"plugin_name": plugin_name})
 
 
 class PluginVersionError(PluginError):
     """插件版本不兼容异常"""
 
     def __init__(self, plugin_name: str, required_version: str, actual_version: str = None):
-        details = {
-            "plugin_name": plugin_name,
-            "required_version": required_version
-        }
+        details = {"plugin_name": plugin_name, "required_version": required_version}
         if actual_version:
             details["actual_version"] = actual_version
 
@@ -427,8 +372,7 @@ class ContextOverflowError(ContextError):
 
     def __init__(self, current_length: int, max_length: int):
         super().__init__(
-            f"上下文超出最大长度",
-            {"current_length": current_length, "max_length": max_length}
+            f"上下文超出最大长度", {"current_length": current_length, "max_length": max_length}
         )
 
 
@@ -436,10 +380,7 @@ class ContextNotFoundError(ContextError):
     """上下文未找到异常"""
 
     def __init__(self, context_id: str):
-        super().__init__(
-            f"上下文未找到: {context_id}",
-            {"context_id": context_id}
-        )
+        super().__init__(f"上下文未找到: {context_id}", {"context_id": context_id})
 
 
 # ==================== 初始化相关异常 ====================
@@ -448,8 +389,7 @@ class InitializationError(PetHelperException):
 
     def __init__(self, component: str, reason: str = "初始化失败"):
         super().__init__(
-            f"{component} 初始化失败: {reason}",
-            {"component": component, "reason": reason}
+            f"{component} 初始化失败: {reason}", {"component": component, "reason": reason}
         )
         self.component = component
 

@@ -7,10 +7,11 @@
 """
 
 import logging
-from typing import Optional, Callable
+from typing import Callable, Optional
 
 try:
     from pynput import keyboard
+
     PYNPUT_AVAILABLE = True
 except ImportError:
     PYNPUT_AVAILABLE = False
@@ -56,7 +57,7 @@ class GlobalHotkeyManager:
                 on_press=self._on_press,
                 on_release=self._on_release,
                 # Windows 特定参数
-                suppress=False  # 不抑制事件，只是监听
+                suppress=False,  # 不抑制事件，只是监听
             )
 
             # 启动监听（非阻塞）
@@ -64,6 +65,7 @@ class GlobalHotkeyManager:
 
             # 等待一小段时间确保监听器启动成功
             import time
+
             time.sleep(0.1)
 
             if not self.listener.is_alive():
@@ -93,6 +95,7 @@ class GlobalHotkeyManager:
 
                 # 等待监听器线程退出（最多等待1秒）
                 import time
+
                 timeout = 1.0
                 start_time = time.time()
 
@@ -129,9 +132,12 @@ class GlobalHotkeyManager:
 
                 # 防抖检查：避免短时间内重复触发
                 import time
+
                 current_time = time.time()
                 if current_time - self._last_trigger_time < self._debounce_interval:
-                    logger.info(f"F2 防抖：距离上次触发仅 {current_time - self._last_trigger_time:.2f} 秒，已忽略")
+                    logger.info(
+                        f"F2 防抖：距离上次触发仅 {current_time - self._last_trigger_time:.2f} 秒，已忽略"
+                    )
                     return
 
                 self._last_trigger_time = current_time
@@ -150,9 +156,7 @@ class GlobalHotkeyManager:
 
 
 # 便捷函数
-def create_global_hotkey_manager(
-    on_f2_callback: Callable[[], None]
-) -> GlobalHotkeyManager:
+def create_global_hotkey_manager(on_f2_callback: Callable[[], None]) -> GlobalHotkeyManager:
     """
     创建全局快捷键管理器（便捷函数）
 

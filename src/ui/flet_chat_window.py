@@ -9,9 +9,9 @@ from typing import Any, Optional
 
 import flet as ft
 
-from .chat_controller import ChatController
-from ..voice.tts import TTS
 from ..config.config_manager import ConfigManager
+from ..voice.tts import TTS
+from .chat_controller import ChatController
 
 
 class FletChatWindow:
@@ -98,6 +98,7 @@ class FletChatWindow:
         except Exception as e:
             print(f"TTS初始化失败: {e}")
             import traceback
+
             traceback.print_exc()
 
     def _init_vision_model(self):
@@ -164,6 +165,9 @@ class FletChatWindow:
             import logging
 
             logging.getLogger(__name__).info(f"图片分析结果（无法显示到UI）: {result[:100]}...")
+        else:
+            # 触发TTS语音合成
+            self._speak_response(result)
 
     def _speak_response(self, content: str):
         """语音合成响应内容"""
@@ -193,6 +197,7 @@ class FletChatWindow:
                 except Exception as e:
                     print(f"TTS语音合成失败: {e}")
                     import traceback
+
                     traceback.print_exc()
 
             threading.Thread(target=tts_thread, daemon=True).start()
@@ -200,6 +205,7 @@ class FletChatWindow:
         except Exception as e:
             print(f"语音合成异常: {e}")
             import traceback
+
             traceback.print_exc()
 
     def _on_image_analysis_error(self, error: str):

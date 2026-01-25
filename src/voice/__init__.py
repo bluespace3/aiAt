@@ -6,9 +6,9 @@
 
 from .asr import ASR
 from .tts import TTS
-from .wake_word import WakeWordDetector
 from .voice_manager import VoiceManager
 from .voice_orchestrator import VoiceOrchestrator
+from .wake_word import WakeWordDetector
 
 __all__ = [
     "ASR",

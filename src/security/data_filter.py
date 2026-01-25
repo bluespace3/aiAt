@@ -6,11 +6,11 @@
 
 import logging
 import re
-from typing import List, Dict, Optional
 from functools import lru_cache
 from threading import RLock
+from typing import Dict, List, Optional
 
-from ..config.defaults import SecurityDefaults, RegexDefaults
+from ..config.defaults import RegexDefaults, SecurityDefaults
 
 logger = logging.getLogger(__name__)
 
@@ -34,12 +34,10 @@ class DataFilter:
 
         # 替换策略 - 使用配置常量
         self.replacement_char = self.config.get(
-            "replacement_char",
-            SecurityDefaults.DEFAULT_REPLACEMENT_CHAR
+            "replacement_char", SecurityDefaults.DEFAULT_REPLACEMENT_CHAR
         )
         self.replacement_strategy = self.config.get(
-            "replacement_strategy",
-            SecurityDefaults.DEFAULT_REPLACEMENT_STRATEGY
+            "replacement_strategy", SecurityDefaults.DEFAULT_REPLACEMENT_STRATEGY
         )
 
     def _get_compiled_pattern(self, pattern_name: str) -> Optional[re.Pattern]:
@@ -62,8 +60,7 @@ class DataFilter:
             try:
                 # 编译正则表达式并缓存
                 compiled = re.compile(
-                    self.sensitive_patterns[pattern_name],
-                    flags=re.MULTILINE | re.IGNORECASE
+                    self.sensitive_patterns[pattern_name], flags=re.MULTILINE | re.IGNORECASE
                 )
                 self._pattern_cache[pattern_name] = compiled
                 logger.debug(f"已缓存正则表达式模式: {pattern_name}")
@@ -94,22 +91,16 @@ class DataFilter:
                     compiled_pattern = self._get_compiled_pattern(pattern_name)
                     if compiled_pattern:
                         filtered_text = self._apply_pattern_filter(
-                            filtered_text,
-                            compiled_pattern,
-                            pattern_name
+                            filtered_text, compiled_pattern, pattern_name
                         )
 
             # 应用自定义敏感词
             for word in self.custom_sensitive_words:
                 if word in filtered_text:
-                    filtered_text = filtered_text.replace(
-                        word,
-                        self._get_replacement(len(word))
-                    )
+                    filtered_text = filtered_text.replace(word, self._get_replacement(len(word)))
 
             logger.debug(
-                f"敏感信息过滤完成，原文长度: {len(text)}, "
-                f"过滤后长度: {len(filtered_text)}"
+                f"敏感信息过滤完成，原文长度: {len(text)}, " f"过滤后长度: {len(filtered_text)}"
             )
             return filtered_text
 
@@ -141,9 +132,7 @@ class DataFilter:
 
             # 过滤关键信息
             if "key_info" in filtered_result:
-                filtered_result["key_info"] = self._filter_key_info(
-                    filtered_result["key_info"]
-                )
+                filtered_result["key_info"] = self._filter_key_info(filtered_result["key_info"])
 
             # 过滤建议操作
             if "suggested_action" in filtered_result:
@@ -158,14 +147,10 @@ class DataFilter:
             logger.error(f"分析结果过滤失败: {e}")
             return analysis_result
 
-    def _apply_pattern_filter(
-        self,
-        text: str,
-        pattern: re.Pattern,
-        pattern_name: str
-    ) -> str:
+    def _apply_pattern_filter(self, text: str, pattern: re.Pattern, pattern_name: str) -> str:
         """应用正则表达式模式过滤（使用预编译的对象）"""
         try:
+
             def replace_match(match):
                 matched_text = match.group(0)
                 if self.replacement_strategy == "mask":
@@ -174,6 +159,7 @@ class DataFilter:
                     return ""
                 elif self.replacement_strategy == "hash":
                     import hashlib
+
                     return hashlib.md5(matched_text.encode()).hexdigest()[:8]
                 else:
                     return self._get_replacement(len(matched_text))
@@ -201,10 +187,7 @@ class DataFilter:
         elif self.replacement_strategy == "fixed":
             return SecurityDefaults.FIXED_REPLACEMENT_TEXT
         else:
-            return self.replacement_char * min(
-                length,
-                SecurityDefaults.MIN_REPLACEMENT_LENGTH
-            )
+            return self.replacement_char * min(length, SecurityDefaults.MIN_REPLACEMENT_LENGTH)
 
     def add_sensitive_pattern(self, name: str, pattern: str):
         """

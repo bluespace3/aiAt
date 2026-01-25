@@ -5,12 +5,13 @@
 """
 
 import logging
-from PIL import ImageGrab
-from PIL.Image import Image
 import platform
+from typing import Optional, Tuple
+
 import cv2
 import numpy as np
-from typing import Optional, Tuple
+from PIL import ImageGrab
+from PIL.Image import Image
 
 logger = logging.getLogger(__name__)
 
@@ -80,8 +81,8 @@ class Screenshot:
     def _capture_active_window_windows(self) -> Optional[Image]:
         """Windows平台活动窗口截图"""
         try:
-            import win32gui
             import win32con
+            import win32gui
 
             # 获取活动窗口句柄
             hwnd = win32gui.GetForegroundWindow()
@@ -130,7 +131,7 @@ class Screenshot:
         """
         try:
             # 转换为RGB格式（OpenCV使用BGR）
-            rgb_image = pil_image.convert('RGB')
+            rgb_image = pil_image.convert("RGB")
             # 转换为numpy数组
             opencv_image = np.array(rgb_image)
             # 转换RGB到BGR

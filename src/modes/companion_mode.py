@@ -7,7 +7,8 @@
 import logging
 import threading
 import time
-from typing import Optional, Callable
+from typing import Callable, Optional
+
 from ..model.model_interface import ModelInterface
 from ..ui.pet_window import AIPetWindow
 
@@ -30,7 +31,7 @@ class CompanionMode:
         self.sensitivity_config = {
             "low": {"interval": 5.0, "threshold": 0.3},
             "medium": {"interval": 2.0, "threshold": 0.1},
-            "high": {"interval": 1.0, "threshold": 0.05}
+            "high": {"interval": 1.0, "threshold": 0.05},
         }
 
     def activate(self):
@@ -47,10 +48,7 @@ class CompanionMode:
         logger.info("事件监听已禁用以提升性能")
 
         # 启动主动监控
-        self.monitoring_thread = threading.Thread(
-            target=self._monitoring_loop,
-            daemon=True
-        )
+        self.monitoring_thread = threading.Thread(target=self._monitoring_loop, daemon=True)
         self.monitoring_thread.start()
 
         logger.info("陪伴模式已激活（无事件监听）")
@@ -76,6 +74,7 @@ class CompanionMode:
         """启动事件监听"""
         try:
             from ..utils.event_listener import EventListener
+
             listener = EventListener()
 
             # 监听键盘事件
@@ -107,7 +106,9 @@ class CompanionMode:
         while self.is_active:
             try:
                 # 获取当前敏感度配置
-                config = self.sensitivity_config.get(self.sensitivity, self.sensitivity_config["medium"])
+                config = self.sensitivity_config.get(
+                    self.sensitivity, self.sensitivity_config["medium"]
+                )
                 interval = config["interval"]
 
                 # 检查是否有需要主动反馈的场景
@@ -133,7 +134,7 @@ class CompanionMode:
                     "我在呢，随时为您服务！",
                     "有什么我可以帮您的吗？",
                     "看起来您在工作，需要休息一下吗？",
-                    "我在关注着您的动态～"
+                    "我在关注着您的动态～",
                 ]
                 message = random.choice(friendly_messages)
                 self._generate_response(message)
@@ -173,6 +174,7 @@ class CompanionMode:
         try:
             # 获取当前屏幕内容（如果可用）
             from ..screen.screen_manager import ScreenManager
+
             screen_manager = ScreenManager()
             analysis_result = screen_manager.analyze_current_screen()
 
@@ -185,7 +187,7 @@ class CompanionMode:
                 # 如果无法获取屏幕内容，使用简单响应
                 simple_responses = {
                     "keyboard_activity": "检测到您在输入，需要我帮忙吗？",
-                    "mouse_click": "检测到鼠标点击，有什么我可以协助的吗？"
+                    "mouse_click": "检测到鼠标点击，有什么我可以协助的吗？",
                 }
                 response = simple_responses.get(event_type, "我注意到您的操作，需要帮助吗？")
                 self._generate_response(response)
@@ -201,6 +203,7 @@ class CompanionMode:
 
             # 语音合成（如果可用）
             from ..voice.voice_manager import VoiceManager
+
             # 注意：这里需要从主应用获取VoiceManager实例
             # 在实际实现中，应该通过依赖注入或全局状态管理
 

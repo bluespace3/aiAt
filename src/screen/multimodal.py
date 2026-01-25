@@ -6,9 +6,12 @@
 
 import logging
 import re
-from typing import Dict, List, Optional, Dict as TypingDict
-from PIL import Image
 from threading import RLock
+from typing import Dict
+from typing import Dict as TypingDict
+from typing import List, Optional
+
+from PIL import Image
 
 logger = logging.getLogger(__name__)
 
@@ -22,29 +25,107 @@ class MultimodalAnalyzer:
         # 预定义的场景关键词
         self.scene_keywords = {
             "game": [
-                "血", "生命", "HP", "MP", "得分", "分数", "level", "关卡", "boss",
-                "怪物", "敌人", "技能", "装备", "金币", "经验", "升级"
+                "血",
+                "生命",
+                "HP",
+                "MP",
+                "得分",
+                "分数",
+                "level",
+                "关卡",
+                "boss",
+                "怪物",
+                "敌人",
+                "技能",
+                "装备",
+                "金币",
+                "经验",
+                "升级",
             ],
             "video": [
-                "播放", "暂停", "停止", "音量", "进度", "视频", "movie", "film",
-                "youtube", "bilibili", "netflix", "腾讯视频", "爱奇艺", "优酷"
+                "播放",
+                "暂停",
+                "停止",
+                "音量",
+                "进度",
+                "视频",
+                "movie",
+                "film",
+                "youtube",
+                "bilibili",
+                "netflix",
+                "腾讯视频",
+                "爱奇艺",
+                "优酷",
             ],
             "browser": [
-                "http", "https", "www", "网址", "链接", "搜索", "google", "baidu",
-                "浏览器", "chrome", "firefox", "edge", "safari", "网页", "网站"
+                "http",
+                "https",
+                "www",
+                "网址",
+                "链接",
+                "搜索",
+                "google",
+                "baidu",
+                "浏览器",
+                "chrome",
+                "firefox",
+                "edge",
+                "safari",
+                "网页",
+                "网站",
             ],
             "document": [
-                "文档", "word", "pdf", "excel", "ppt", "编辑", "保存", "打印",
-                "格式", "字体", "段落", "表格", "图片", "页眉", "页脚"
+                "文档",
+                "word",
+                "pdf",
+                "excel",
+                "ppt",
+                "编辑",
+                "保存",
+                "打印",
+                "格式",
+                "字体",
+                "段落",
+                "表格",
+                "图片",
+                "页眉",
+                "页脚",
             ],
             "chat": [
-                "消息", "聊天", "对话", "发送", "接收", "在线", "offline", "群聊",
-                "私聊", "表情", "文件", "语音", "视频通话", "微信", "QQ", "钉钉"
+                "消息",
+                "聊天",
+                "对话",
+                "发送",
+                "接收",
+                "在线",
+                "offline",
+                "群聊",
+                "私聊",
+                "表情",
+                "文件",
+                "语音",
+                "视频通话",
+                "微信",
+                "QQ",
+                "钉钉",
             ],
             "code": [
-                "代码", "编程", "python", "java", "javascript", "html", "css",
-                "function", "class", "import", "def", "return", "console", "log"
-            ]
+                "代码",
+                "编程",
+                "python",
+                "java",
+                "javascript",
+                "html",
+                "css",
+                "function",
+                "class",
+                "import",
+                "def",
+                "return",
+                "console",
+                "log",
+            ],
         }
 
         # UI元素识别规则
@@ -54,7 +135,7 @@ class MultimodalAnalyzer:
             "menu": r"(菜单|menu|dropdown|下拉)",
             "checkbox": r"(复选框|checkbox|勾选)",
             "radio": r"(单选框|radio|选项)",
-            "slider": r"(滑块|slider|进度条)"
+            "slider": r"(滑块|slider|进度条)",
         }
 
         # 关键信息提取规则
@@ -124,7 +205,7 @@ class MultimodalAnalyzer:
                 "key_info": key_info,
                 "suggested_action": suggested_action,
                 "confidence": 0.8,  # 调试阶段固定置信度
-                "analysis_method": "rule_engine"  # 规则引擎
+                "analysis_method": "rule_engine",  # 规则引擎
             }
 
             logger.info(f"屏幕内容分析完成，场景类型: {scene_type}")
@@ -139,7 +220,7 @@ class MultimodalAnalyzer:
                 "key_info": {},
                 "suggested_action": "无法分析当前屏幕内容",
                 "confidence": 0.0,
-                "analysis_method": "rule_engine"
+                "analysis_method": "rule_engine",
             }
 
     def _detect_scene_type(self, text: str) -> str:
@@ -225,7 +306,7 @@ class MultimodalAnalyzer:
             "document": "检测到文档编辑！需要我帮你总结内容吗？",
             "chat": "检测到聊天界面！需要我帮你回复消息吗？",
             "code": "检测到代码编辑！需要我帮你解释这段代码吗？",
-            "unknown": "我已经分析了当前屏幕内容，有什么我可以帮您的吗？"
+            "unknown": "我已经分析了当前屏幕内容，有什么我可以帮您的吗？",
         }
 
         return suggestions.get(scene_type, suggestions["unknown"])

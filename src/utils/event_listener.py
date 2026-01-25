@@ -30,22 +30,23 @@ class EventListener:
     def _init_platform_listener(self):
         """初始化平台特定的监听器"""
         import platform
+
         system = platform.system()
 
         try:
             if system == "Windows":
                 from pynput import keyboard, mouse
+
                 self.keyboard_listener = keyboard.Listener(on_press=self._on_key_press)
                 self.mouse_listener = mouse.Listener(
-                    on_click=self._on_mouse_click,
-                    on_move=self._on_mouse_move
+                    on_click=self._on_mouse_click, on_move=self._on_mouse_move
                 )
             elif system in ["Darwin", "Linux"]:
                 from pynput import keyboard, mouse
+
                 self.keyboard_listener = keyboard.Listener(on_press=self._on_key_press)
                 self.mouse_listener = mouse.Listener(
-                    on_click=self._on_mouse_click,
-                    on_move=self._on_mouse_move
+                    on_click=self._on_mouse_click, on_move=self._on_mouse_move
                 )
             else:
                 logger.warning(f"不支持的平台: {system}")
@@ -85,9 +86,9 @@ class EventListener:
         if self.key_press_callback and self.is_listening:
             try:
                 # 转换key为字符串
-                if hasattr(key, 'char') and key.char:
+                if hasattr(key, "char") and key.char:
                     key_str = key.char
-                elif hasattr(key, 'name'):
+                elif hasattr(key, "name"):
                     key_str = key.name
                 else:
                     key_str = str(key)
@@ -100,7 +101,7 @@ class EventListener:
         """鼠标点击事件处理"""
         if pressed and self.mouse_click_callback and self.is_listening:
             try:
-                button_str = str(button).split('.')[-1] if button else "unknown"
+                button_str = str(button).split(".")[-1] if button else "unknown"
                 self.mouse_click_callback(x, y, button_str)
 
                 # 检测双击（简单实现）
@@ -121,8 +122,9 @@ class EventListener:
     def _check_double_click(self, x, y):
         """检测双击（简单实现）"""
         import time
+
         current_time = time.time()
-        if hasattr(self, '_last_click_time'):
+        if hasattr(self, "_last_click_time"):
             time_diff = current_time - self._last_click_time
             if time_diff < 0.3:  # 300ms内算双击
                 if self.double_click_callback:

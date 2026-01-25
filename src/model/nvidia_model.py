@@ -9,23 +9,23 @@ NVIDIA API 模型集成 - 使用 NVIDIA NIM API 进行对话和屏幕分析
 import logging
 import os
 import time
-from typing import Dict, Any, List, Optional, Callable, Iterator
 from threading import Lock
+from typing import Any, Callable, Dict, Iterator, List, Optional
 
 from openai import OpenAI
 
-from .model_interface import ModelInterface
-from .model_config import model_config_manager
-from ..config.defaults import ModelDefaults, ErrorDefaults
 from ..config.config_manager import ConfigManager
+from ..config.defaults import ErrorDefaults, ModelDefaults
 from ..exceptions import (
-    ModelLoadError,
+    InitializationError,
+    ModelAPIError,
     ModelInferenceError,
+    ModelLoadError,
     ModelNotAvailableError,
     ModelTimeoutError,
-    ModelAPIError,
-    InitializationError
 )
+from .model_config import model_config_manager
+from .model_interface import ModelInterface
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +47,7 @@ class NVIDIAModel(ModelInterface):
         top_p: float = None,
         enable_stream: bool = None,
         enable_thinking: bool = None,
-        timeout: int = None
+        timeout: int = None,
     ):
         """
         初始化 NVIDIA 模型
@@ -74,10 +74,7 @@ class NVIDIAModel(ModelInterface):
             self.api_key = config_manager.get_api_key() or os.getenv("NVIDIA_API_KEY")
 
         if not self.api_key:
-            raise InitializationError(
-                "NVIDIAModel",
-                "未设置 NVIDIA_API_KEY 环境变量或配置文件"
-            )
+            raise InitializationError("NVIDIAModel", "未设置 NVIDIA_API_KEY 环境变量或配置文件")
 
         # 模型配置 - 支持热插拔，优先使用配置管理器中的text_model配置
         if isinstance(model, str):
@@ -86,27 +83,32 @@ class NVIDIAModel(ModelInterface):
             # 优先从 ConfigManager 获取 text_model 配置
             try:
                 config_mgr = ConfigManager()
-                self.model_name = config_mgr.get("model.text_model", config_manager.get_chat_model())
+                self.model_name = config_mgr.get(
+                    "model.text_model", config_manager.get_chat_model()
+                )
             except Exception as e:
-                logger.debug(f"从 ConfigManager 读取 text_model 失败: {e}，使用 ModelConfigManager 的值")
+                logger.debug(
+                    f"从 ConfigManager 读取 text_model 失败: {e}，使用 ModelConfigManager 的值"
+                )
                 self.model_name = config_manager.get_chat_model()
         self.base_url = base_url if isinstance(base_url, str) else config_manager.get_base_url()
 
         # 从配置管理器获取参数，支持覆盖
         model_params = config_manager.get_model_params()
-        self.temperature = temperature if temperature is not None else model_params['temperature']
-        self.max_tokens = max_tokens or model_params['max_tokens']
-        self.top_p = top_p if top_p is not None else model_params['top_p']
-        self.enable_stream = enable_stream if enable_stream is not None else model_params['enable_stream']
-        self.enable_thinking = enable_thinking if enable_thinking is not None else model_params['enable_thinking']
+        self.temperature = temperature if temperature is not None else model_params["temperature"]
+        self.max_tokens = max_tokens or model_params["max_tokens"]
+        self.top_p = top_p if top_p is not None else model_params["top_p"]
+        self.enable_stream = (
+            enable_stream if enable_stream is not None else model_params["enable_stream"]
+        )
+        self.enable_thinking = (
+            enable_thinking if enable_thinking is not None else model_params["enable_thinking"]
+        )
         self.timeout = timeout or ModelDefaults.NVIDIA_TIMEOUT
 
         # 初始化 OpenAI 客户端
         try:
-            self.client = OpenAI(
-                base_url=self.base_url,
-                api_key=self.api_key
-            )
+            self.client = OpenAI(base_url=self.base_url, api_key=self.api_key)
         except Exception as e:
             raise InitializationError("NVIDIAModel", f"初始化 OpenAI 客户端失败: {e}")
 
@@ -139,8 +141,11 @@ class NVIDIAModel(ModelInterface):
         # 尝试加载 python-dotenv
         try:
             from dotenv import load_dotenv
+
             # 加载项目根目录的 .env 文件
-            env_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), ".env")
+            env_path = os.path.join(
+                os.path.dirname(os.path.dirname(os.path.dirname(__file__))), ".env"
+            )
             if os.path.exists(env_path):
                 load_dotenv(env_path)
                 # 如果加载成功，检查环境变量
@@ -155,9 +160,9 @@ class NVIDIAModel(ModelInterface):
         env_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), ".env")
         if os.path.exists(env_path):
             try:
-                with open(env_path, 'r', encoding='utf-8') as f:
+                with open(env_path, "r", encoding="utf-8") as f:
                     content = f.read()
-                    pattern = r'NVIDIA_API_KEY\s*=\s*([^\s#]+)'
+                    pattern = r"NVIDIA_API_KEY\s*=\s*([^\s#]+)"
                     match = re.search(pattern, content)
                     if match:
                         key_value = match.group(1).strip()
@@ -189,7 +194,7 @@ class NVIDIAModel(ModelInterface):
                 model=self.model_name,
                 messages=[{"role": "user", "content": "Hi"}],
                 max_tokens=5,
-                temperature=0
+                temperature=0,
             )
             logger.debug(f"模型验证成功: {self.model_name}")
         except Exception as e:
@@ -200,7 +205,7 @@ class NVIDIAModel(ModelInterface):
         self,
         prompt: str,
         context: Dict[str, Any] = None,
-        stream_callback: Callable[[str, Optional[str]], None] = None
+        stream_callback: Callable[[str, Optional[str]], None] = None,
     ) -> str:
         """
         生成响应（支持流式输出）
@@ -267,7 +272,7 @@ class NVIDIAModel(ModelInterface):
             top_p=self.top_p,
             max_tokens=self.max_tokens,
             extra_body=extra_body if extra_body else None,
-            timeout=self.timeout
+            timeout=self.timeout,
         )
 
         content = response.choices[0].message.content
@@ -280,10 +285,7 @@ class NVIDIAModel(ModelInterface):
         return content
 
     def _stream_generate(
-        self,
-        messages: List[Dict],
-        context: Dict,
-        callback: Callable[[str, Optional[str]], None]
+        self, messages: List[Dict], context: Dict, callback: Callable[[str, Optional[str]], None]
     ) -> str:
         """流式生成响应"""
         full_content = ""
@@ -303,18 +305,18 @@ class NVIDIAModel(ModelInterface):
             max_tokens=self.max_tokens,
             stream=True,
             extra_body=extra_body if extra_body else None,
-            timeout=self.timeout
+            timeout=self.timeout,
         )
 
         try:
             for chunk in stream:
-                if not hasattr(chunk, 'choices') or not chunk.choices:
+                if not hasattr(chunk, "choices") or not chunk.choices:
                     continue
 
                 delta = chunk.choices[0].delta
 
                 # 处理思考内容
-                reasoning = getattr(delta, 'reasoning_content', None)
+                reasoning = getattr(delta, "reasoning_content", None)
                 if reasoning:
                     full_reasoning += reasoning
                     # 不发送reasoning到UI，避免刷屏
@@ -339,16 +341,12 @@ class NVIDIAModel(ModelInterface):
         self._update_history("assistant", full_content)
 
         logger.debug(
-            f"流式响应生成完成，内容长度: {len(full_content)}, "
-            f"思考长度: {len(full_reasoning)}"
+            f"流式响应生成完成，内容长度: {len(full_content)}, " f"思考长度: {len(full_reasoning)}"
         )
         return full_content
 
     def analyze_screen_content(
-        self,
-        text: str,
-        ui_elements: List[str] = None,
-        additional_context: str = None
+        self, text: str, ui_elements: List[str] = None, additional_context: str = None
     ) -> Dict[str, Any]:
         """
         分析屏幕内容
@@ -383,22 +381,19 @@ class NVIDIAModel(ModelInterface):
             "ai_analysis": response,
             "suggested_action": self._extract_suggested_action(response),
             "confidence": 0.9,
-            "analysis_method": "nvidia_model"
+            "analysis_method": "nvidia_model",
         }
 
         logger.info(f"屏幕内容分析完成，场景类型: {result['scene_type']}")
         return result
 
     def _build_analysis_prompt(
-        self,
-        text: str,
-        ui_elements: List[str],
-        additional_context: str
+        self, text: str, ui_elements: List[str], additional_context: str
     ) -> str:
         """构建屏幕分析提示词"""
         prompt_parts = [
             "请分析以下屏幕内容，并提供简洁、有用的建议：\n\n",
-            f"识别到的文本内容：\n{text[:2000]}\n\n"  # 限制文本长度
+            f"识别到的文本内容：\n{text[:2000]}\n\n",  # 限制文本长度
         ]
 
         if ui_elements:
@@ -429,7 +424,7 @@ class NVIDIAModel(ModelInterface):
             "browser": ["浏览器", "网址", "链接", "搜索", "http", "www", "网页"],
             "document": ["文档", "word", "pdf", "编辑", "保存", "excel", "ppt"],
             "chat": ["聊天", "消息", "对话", "微信", "qq", "钉钉", "whatsapp"],
-            "code": ["代码", "编程", "python", "java", "function", "class", "import"]
+            "code": ["代码", "编程", "python", "java", "function", "class", "import"],
         }
 
         # 检查关键词
@@ -440,6 +435,7 @@ class NVIDIAModel(ModelInterface):
         # 尝试从AI响应中提取
         try:
             import json
+
             # 清理可能的 Markdown 代码块标记
             clean_response = ai_response.strip()
             if clean_response.startswith("```json"):
@@ -462,6 +458,7 @@ class NVIDIAModel(ModelInterface):
         """从AI响应中提取建议操作"""
         try:
             import json
+
             clean_response = response.strip()
             if clean_response.startswith("```json"):
                 clean_response = clean_response[7:]
@@ -545,7 +542,7 @@ class NVIDIAModel(ModelInterface):
         max_tokens: int = None,
         top_p: float = None,
         enable_stream: bool = None,
-        enable_thinking: bool = None
+        enable_thinking: bool = None,
     ):
         """设置生成参数"""
         if temperature is not None:
@@ -559,8 +556,10 @@ class NVIDIAModel(ModelInterface):
         if enable_thinking is not None:
             self.enable_thinking = enable_thinking
 
-        logger.info(f"参数已更新: temperature={self.temperature}, "
-                   f"max_tokens={self.max_tokens}, top_p={self.top_p}")
+        logger.info(
+            f"参数已更新: temperature={self.temperature}, "
+            f"max_tokens={self.max_tokens}, top_p={self.top_p}"
+        )
 
     def get_parameters(self) -> Dict[str, Any]:
         """获取当前参数"""
@@ -571,15 +570,13 @@ class NVIDIAModel(ModelInterface):
             "top_p": self.top_p,
             "enable_stream": self.enable_stream,
             "enable_thinking": self.enable_thinking,
-            "timeout": self.timeout
+            "timeout": self.timeout,
         }
 
 
 # ==================== 工厂函数 ====================
 def create_nvidia_model(
-    api_key: str = None,
-    model: str = None,
-    config: Dict[str, Any] = None
+    api_key: str = None, model: str = None, config: Dict[str, Any] = None
 ) -> NVIDIAModel:
     """
     创建 NVIDIA 模型实例（工厂函数）
@@ -602,5 +599,5 @@ def create_nvidia_model(
         top_p=config.get("top_p"),
         enable_stream=config.get("enable_stream"),
         enable_thinking=config.get("enable_thinking"),
-        timeout=config.get("timeout")
+        timeout=config.get("timeout"),
     )

@@ -4,13 +4,14 @@
 语音识别模块 - ASR实现
 """
 
-import speech_recognition as sr
-import threading
-import queue
 import logging
-from typing import Optional, Callable
+import queue
+import threading
+from typing import Callable, Optional
 
-from ..config.defaults import VoiceDefaults, ScreenDefaults
+import speech_recognition as sr
+
+from ..config.defaults import ScreenDefaults, VoiceDefaults
 
 logger = logging.getLogger(__name__)
 
@@ -54,9 +55,7 @@ class ASR:
 
             self.is_listening = True
             self.listening_thread = threading.Thread(
-                target=self._listen_loop,
-                args=(callback,),
-                daemon=True
+                target=self._listen_loop, args=(callback,), daemon=True
             )
             self.listening_thread.start()
             logger.info("语音识别已启动")
@@ -81,7 +80,7 @@ class ASR:
                     audio = self.recognizer.listen(
                         source,
                         timeout=VoiceDefaults.LISTEN_TIMEOUT,
-                        phrase_time_limit=VoiceDefaults.PHRASE_TIME_LIMIT
+                        phrase_time_limit=VoiceDefaults.PHRASE_TIME_LIMIT,
                     )
 
                 # 尝试使用Vosk离线模型（如果可用）
@@ -114,13 +113,14 @@ class ASR:
         """使用Vosk离线模型进行语音识别"""
         try:
             # 尝试导入vosk
-            from vosk import Model, KaldiRecognizer
             import json
+
+            from vosk import KaldiRecognizer, Model
 
             # 使用配置常量中的模型路径
             model_path = ScreenDefaults.DEFAULT_VOSK_MODEL_PATH
 
-            if hasattr(self, '_vosk_model') and hasattr(self, '_vosk_recognizer'):
+            if hasattr(self, "_vosk_model") and hasattr(self, "_vosk_recognizer"):
                 model = self._vosk_model
                 recognizer = self._vosk_recognizer
             else:
@@ -131,8 +131,7 @@ class ASR:
 
             # 转换音频数据 - 使用配置常量
             audio_data = audio.get_wav_data(
-                convert_rate=VoiceDefaults.DEFAULT_SAMPLE_RATE,
-                convert_width=2
+                convert_rate=VoiceDefaults.DEFAULT_SAMPLE_RATE, convert_width=2
             )
 
             # 分块处理音频数据（关键！）
@@ -140,7 +139,7 @@ class ASR:
             results = []
 
             for i in range(0, len(audio_data), chunk_size):
-                chunk = audio_data[i:i + chunk_size]
+                chunk = audio_data[i : i + chunk_size]
                 if recognizer.AcceptWaveform(chunk):
                     result = json.loads(recognizer.Result())
                     text = result.get("text", "")

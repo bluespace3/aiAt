@@ -5,10 +5,11 @@
 """
 
 import logging
-import psutil
 import threading
 import time
-from typing import Dict, Optional, Callable
+from typing import Callable, Dict, Optional
+
+import psutil
 
 from ..config.defaults import PerformanceDefaults
 
@@ -28,20 +29,18 @@ class PerformanceMonitor:
         self.monitoring_config = {
             "interval": self.config.get("interval", PerformanceDefaults.MONITORING_INTERVAL),
             "cpu_threshold": self.config.get("cpu_threshold", PerformanceDefaults.CPU_THRESHOLD),
-            "memory_threshold": self.config.get("memory_threshold", PerformanceDefaults.MEMORY_THRESHOLD),
+            "memory_threshold": self.config.get(
+                "memory_threshold", PerformanceDefaults.MEMORY_THRESHOLD
+            ),
             "disk_threshold": self.config.get("disk_threshold", PerformanceDefaults.DISK_THRESHOLD),
-            "enable_alerts": self.config.get("enable_alerts", True)
+            "enable_alerts": self.config.get("enable_alerts", True),
         }
 
         # 性能指标历史
         self.metrics_history = []
 
         # 跟踪当前活跃的告警状态，避免重复告警
-        self.active_alerts = {
-            "cpu": False,
-            "memory": False,
-            "disk": False
-        }
+        self.active_alerts = {"cpu": False, "memory": False, "disk": False}
 
     def start_monitoring(self, callback: Callable[[Dict], None] = None):
         """
@@ -56,10 +55,7 @@ class PerformanceMonitor:
 
         self.metrics_callback = callback
         self.is_monitoring = True
-        self.monitoring_thread = threading.Thread(
-            target=self._monitoring_loop,
-            daemon=True
-        )
+        self.monitoring_thread = threading.Thread(target=self._monitoring_loop, daemon=True)
         self.monitoring_thread.start()
         logger.info("性能监控已启动")
 
@@ -83,7 +79,7 @@ class PerformanceMonitor:
                 # 保持历史记录长度合理 - 使用配置常量
                 if len(self.metrics_history) > PerformanceDefaults.METRICS_HISTORY_MAX_LENGTH:
                     self.metrics_history = self.metrics_history[
-                        -PerformanceDefaults.METRICS_HISTORY_DEFAULT_KEEP:
+                        -PerformanceDefaults.METRICS_HISTORY_DEFAULT_KEEP :
                     ]
 
                 # 检查是否需要发出警报
@@ -121,7 +117,7 @@ class PerformanceMonitor:
             memory_total = memory.total
 
             # 磁盘使用情况
-            disk = psutil.disk_usage('/')
+            disk = psutil.disk_usage("/")
             disk_percent = (disk.used / disk.total) * 100
             disk_free = disk.free
 
@@ -132,27 +128,20 @@ class PerformanceMonitor:
 
             metrics = {
                 "timestamp": time.time(),
-                "cpu": {
-                    "percent": cpu_percent,
-                    "count": cpu_count
-                },
+                "cpu": {"percent": cpu_percent, "count": cpu_count},
                 "memory": {
                     "percent": memory_percent,
                     "available_mb": memory_available / 1024 / 1024,
-                    "total_mb": memory_total / 1024 / 1024
+                    "total_mb": memory_total / 1024 / 1024,
                 },
-                "disk": {
-                    "percent": disk_percent,
-                    "free_gb": disk_free / 1024 / 1024 / 1024
-                },
-                "process": {
-                    "memory_mb": process_memory,
-                    "cpu_percent": process_cpu
-                }
+                "disk": {"percent": disk_percent, "free_gb": disk_free / 1024 / 1024 / 1024},
+                "process": {"memory_mb": process_memory, "cpu_percent": process_cpu},
             }
 
-            logger.debug(f"性能指标: CPU={cpu_percent:.1f}%, Memory={memory_percent:.1f}%, "
-                        f"Disk={disk_percent:.1f}%, Process Memory={process_memory:.1f}MB")
+            logger.debug(
+                f"性能指标: CPU={cpu_percent:.1f}%, Memory={memory_percent:.1f}%, "
+                f"Disk={disk_percent:.1f}%, Process Memory={process_memory:.1f}MB"
+            )
 
             return metrics
 
@@ -181,7 +170,9 @@ class PerformanceMonitor:
         memory_percent = metrics.get("memory", {}).get("percent", 0)
         if memory_percent > memory_threshold:
             if not self.active_alerts["memory"]:
-                logger.warning(f"性能警报: 内存使用率过高: {memory_percent:.1f}% > {memory_threshold}%")
+                logger.warning(
+                    f"性能警报: 内存使用率过高: {memory_percent:.1f}% > {memory_threshold}%"
+                )
                 self.active_alerts["memory"] = True
         else:
             if self.active_alerts["memory"]:
@@ -223,7 +214,9 @@ class PerformanceMonitor:
             if isinstance(recent_metrics[0][key], dict):
                 avg_metrics[key] = {}
                 for sub_key in recent_metrics[0][key].keys():
-                    values = [m[key][sub_key] for m in recent_metrics if key in m and sub_key in m[key]]
+                    values = [
+                        m[key][sub_key] for m in recent_metrics if key in m and sub_key in m[key]
+                    ]
                     avg_metrics[key][sub_key] = sum(values) / len(values) if values else 0
             else:
                 values = [m[key] for m in recent_metrics if key in m]
@@ -243,7 +236,11 @@ class PerformanceMonitor:
             if isinstance(self.metrics_history[0][key], dict):
                 peak_metrics[key] = {}
                 for sub_key in self.metrics_history[0][key].keys():
-                    values = [m[key][sub_key] for m in self.metrics_history if key in m and sub_key in m[key]]
+                    values = [
+                        m[key][sub_key]
+                        for m in self.metrics_history
+                        if key in m and sub_key in m[key]
+                    ]
                     peak_metrics[key][sub_key] = max(values) if values else 0
             else:
                 values = [m[key] for m in self.metrics_history if key in m]

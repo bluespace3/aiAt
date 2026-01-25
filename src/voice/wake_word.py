@@ -4,10 +4,11 @@
 唤醒词检测模块 - 低功耗唤醒词检测
 """
 
-import speech_recognition as sr
-import threading
 import logging
+import threading
 from typing import Callable, Optional
+
+import speech_recognition as sr
 
 from ..config.defaults import ScreenDefaults
 
@@ -53,10 +54,7 @@ class WakeWordDetector:
 
             self.callback = callback
             self.is_listening = True
-            self.listening_thread = threading.Thread(
-                target=self._listen_loop,
-                daemon=True
-            )
+            self.listening_thread = threading.Thread(target=self._listen_loop, daemon=True)
             self.listening_thread.start()
             logger.info(f"唤醒词检测已启动，监听关键词: {', '.join(self.wake_words)}")
 
@@ -127,8 +125,9 @@ class WakeWordDetector:
         """离线语音识别（使用Vosk）"""
         try:
             # 尝试使用Vosk
-            from vosk import Model, KaldiRecognizer
             import json
+
+            from vosk import KaldiRecognizer, Model
 
             model_path = ScreenDefaults.DEFAULT_VOSK_MODEL_PATH
 
@@ -150,7 +149,7 @@ class WakeWordDetector:
             results = []
 
             for i in range(0, len(audio_data), chunk_size):
-                chunk = audio_data[i:i + chunk_size]
+                chunk = audio_data[i : i + chunk_size]
                 if recognizer.AcceptWaveform(chunk):
                     result = json.loads(recognizer.Result())
                     text = result.get("text", "")

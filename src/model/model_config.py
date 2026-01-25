@@ -4,11 +4,12 @@
 NVIDIA 模型配置管理器 - 支持热插拔模型配置
 """
 
-import os
 import logging
-from typing import Dict, Any, Optional, List
+import os
+from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
+
 
 class ModelConfigManager:
     """模型配置管理器，支持从 .env 文件动态加载配置"""
@@ -30,7 +31,7 @@ class ModelConfigManager:
         possible_paths = [
             os.path.join(os.path.dirname(os.path.dirname(__file__)), ".env"),
             os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), ".env"),
-            ".env"
+            ".env",
         ]
 
         for path in possible_paths:
@@ -50,21 +51,21 @@ class ModelConfigManager:
             return
 
         try:
-            with open(self.env_file, 'r', encoding='utf-8') as f:
+            with open(self.env_file, "r", encoding="utf-8") as f:
                 for line in f:
                     line = line.strip()
-                    if line and not line.startswith('#'):
-                        if '=' in line:
-                            key, value = line.split('=', 1)
+                    if line and not line.startswith("#"):
+                        if "=" in line:
+                            key, value = line.split("=", 1)
                             key = key.strip()
                             value = value.strip()
 
                             # 处理布尔值
-                            if value.lower() in ('true', 'false'):
-                                value = value.lower() == 'true'
+                            if value.lower() in ("true", "false"):
+                                value = value.lower() == "true"
                             # 处理数字
-                            elif value.replace('.', '').replace('-', '').isdigit():
-                                if '.' in value:
+                            elif value.replace(".", "").replace("-", "").isdigit():
+                                if "." in value:
                                     value = float(value)
                                 else:
                                     value = int(value)
@@ -80,15 +81,15 @@ class ModelConfigManager:
     def _set_defaults(self):
         """设置默认配置"""
         defaults = {
-            'NVIDIA_API_KEY': '',
-            'NVIDIA_API_BASE_URL': 'https://integrate.api.nvidia.com/v1',
-            'TEXT_MODEL_NAME': 'z-ai/glm4.7',
-            'VISION_MODEL_NAME': 'moonshotai/kimi-k2-instruct',
-            'MODEL_TEMPERATURE': 0.7,
-            'MODEL_MAX_TOKENS': 2048,
-            'MODEL_TOP_P': 0.9,
-            'MODEL_ENABLE_STREAM': True,
-            'MODEL_ENABLE_THINKING': True
+            "NVIDIA_API_KEY": "",
+            "NVIDIA_API_BASE_URL": "https://integrate.api.nvidia.com/v1",
+            "TEXT_MODEL_NAME": "z-ai/glm4.7",
+            "VISION_MODEL_NAME": "moonshotai/kimi-k2-instruct",
+            "MODEL_TEMPERATURE": 0.7,
+            "MODEL_MAX_TOKENS": 2048,
+            "MODEL_TOP_P": 0.9,
+            "MODEL_ENABLE_STREAM": True,
+            "MODEL_ENABLE_THINKING": True,
         }
         self._config_cache.update(defaults)
 
@@ -104,36 +105,37 @@ class ModelConfigManager:
 
     def get_chat_model(self) -> str:
         """获取聊天模型名称（TEXT_MODEL_NAME）"""
-        return self.get('TEXT_MODEL_NAME', 'z-ai/glm4.7')
+        return self.get("TEXT_MODEL_NAME", "z-ai/glm4.7")
 
     def get_vision_model(self) -> str:
         """获取视觉模型名称（VISION_MODEL_NAME）"""
-        return self.get('VISION_MODEL_NAME', 'moonshotai/kimi-k2-instruct')
+        return self.get("VISION_MODEL_NAME", "moonshotai/kimi-k2-instruct")
 
     def get_available_models(self) -> List[str]:
         """获取可用模型列表"""
-        available = self.get('AVAILABLE_MODELS', '')
+        available = self.get("AVAILABLE_MODELS", "")
         if isinstance(available, str):
-            return [model.strip() for model in available.split(',') if model.strip()]
+            return [model.strip() for model in available.split(",") if model.strip()]
         return []
 
     def get_model_params(self) -> Dict[str, Any]:
         """获取模型参数"""
         return {
-            'temperature': self.get('MODEL_TEMPERATURE', 0.7),
-            'max_tokens': self.get('MODEL_MAX_TOKENS', 2048),
-            'top_p': self.get('MODEL_TOP_P', 0.9),
-            'enable_stream': self.get('MODEL_ENABLE_STREAM', True),
-            'enable_thinking': self.get('MODEL_ENABLE_THINKING', True)
+            "temperature": self.get("MODEL_TEMPERATURE", 0.7),
+            "max_tokens": self.get("MODEL_MAX_TOKENS", 2048),
+            "top_p": self.get("MODEL_TOP_P", 0.9),
+            "enable_stream": self.get("MODEL_ENABLE_STREAM", True),
+            "enable_thinking": self.get("MODEL_ENABLE_THINKING", True),
         }
 
     def get_api_key(self) -> str:
         """获取 API Key"""
-        return self.get('NVIDIA_API_KEY', '')
+        return self.get("NVIDIA_API_KEY", "")
 
     def get_base_url(self) -> str:
         """获取 API 基础 URL"""
-        return self.get('NVIDIA_API_BASE_URL', 'https://integrate.api.nvidia.com/v1')
+        return self.get("NVIDIA_API_BASE_URL", "https://integrate.api.nvidia.com/v1")
+
 
 # 全局配置管理器实例
 model_config_manager = ModelConfigManager()

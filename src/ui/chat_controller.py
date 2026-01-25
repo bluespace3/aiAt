@@ -7,7 +7,7 @@
 import json
 import threading
 from pathlib import Path
-from typing import Dict, Any, List, Optional, Callable
+from typing import Any, Callable, Dict, List, Optional
 
 
 class ChatController:
@@ -38,7 +38,7 @@ class ChatController:
         try:
             history_path = Path(self.history_file)
             if history_path.exists():
-                with open(history_path, 'r', encoding='utf-8') as f:
+                with open(history_path, "r", encoding="utf-8") as f:
                     self.chat_history = json.load(f)
         except Exception as e:
             print(f"加载历史记录失败: {e}")
@@ -50,7 +50,7 @@ class ChatController:
             history_path = Path(self.history_file)
             history_path.parent.mkdir(parents=True, exist_ok=True)
 
-            with open(history_path, 'w', encoding='utf-8') as f:
+            with open(history_path, "w", encoding="utf-8") as f:
                 json.dump(self.chat_history, f, ensure_ascii=False, indent=2)
         except Exception as e:
             print(f"保存历史记录失败: {e}")
@@ -59,7 +59,7 @@ class ChatController:
         self,
         on_message: Callable = None,
         on_stream_chunk: Callable = None,
-        on_error: Callable = None
+        on_error: Callable = None,
     ):
         """
         设置回调函数
@@ -84,21 +84,14 @@ class ChatController:
             return
 
         # 添加用户消息到历史
-        self.chat_history.append({
-            "role": "user",
-            "content": user_message
-        })
+        self.chat_history.append({"role": "user", "content": user_message})
 
         # 触发消息回调
         if self.on_message_callback:
             self.on_message_callback("user", user_message)
 
         # 在后台线程调用AI
-        threading.Thread(
-            target=self._get_ai_response,
-            args=(user_message,),
-            daemon=True
-        ).start()
+        threading.Thread(target=self._get_ai_response, args=(user_message,), daemon=True).start()
 
     def _get_ai_response(self, user_message: str):
         """
@@ -127,14 +120,11 @@ class ChatController:
                 response = self.model.generate_response(
                     user_message,
                     context={"history": self.chat_history},
-                    stream_callback=stream_callback if enable_streaming else None
+                    stream_callback=stream_callback if enable_streaming else None,
                 )
 
                 # 添加AI回复到历史
-                self.chat_history.append({
-                    "role": "assistant",
-                    "content": response
-                })
+                self.chat_history.append({"role": "assistant", "content": response})
 
                 # 保存历史
                 self._save_history()
@@ -151,19 +141,17 @@ class ChatController:
             else:
                 # 模拟回复（未配置模型时）
                 import random
+
                 mock_responses = [
                     "我明白了，这是一个很好的问题！",
                     "让我思考一下...",
                     "这个话题很有趣，我们可以深入讨论。",
                     "我需要更多信息来回答这个问题。",
-                    "谢谢你的提问，我会尽力帮助你。"
+                    "谢谢你的提问，我会尽力帮助你。",
                 ]
                 response = random.choice(mock_responses)
 
-                self.chat_history.append({
-                    "role": "assistant",
-                    "content": response
-                })
+                self.chat_history.append({"role": "assistant", "content": response})
 
                 self._save_history()
 

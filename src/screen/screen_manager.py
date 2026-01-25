@@ -7,10 +7,11 @@
 import logging
 import threading
 import time
-from typing import Callable, Optional, Dict
-from .screenshot import Screenshot
-from .ocr import OCR
+from typing import Callable, Dict, Optional
+
 from .multimodal import MultimodalAnalyzer
+from .ocr import OCR
+from .screenshot import Screenshot
 
 logger = logging.getLogger(__name__)
 
@@ -30,12 +31,15 @@ class ScreenManager:
         self.last_screenshot_hash = None
 
         # 监控配置
-        self.monitoring_config = self.config.get("monitoring", {
-            "interval": 2.0,  # 分析间隔（秒）
-            "auto_analyze": True,  # 自动分析
-            "detect_changes": True,  # 检测变化
-            "change_threshold": 0.1  # 变化阈值（10%）
-        })
+        self.monitoring_config = self.config.get(
+            "monitoring",
+            {
+                "interval": 2.0,  # 分析间隔（秒）
+                "auto_analyze": True,  # 自动分析
+                "detect_changes": True,  # 检测变化
+                "change_threshold": 0.1,  # 变化阈值（10%）
+            },
+        )
 
     def start_monitoring(self, callback: Callable[[Dict], None] = None):
         """
@@ -50,10 +54,7 @@ class ScreenManager:
 
         self.analysis_callback = callback
         self.is_monitoring = True
-        self.monitoring_thread = threading.Thread(
-            target=self._monitoring_loop,
-            daemon=True
-        )
+        self.monitoring_thread = threading.Thread(target=self._monitoring_loop, daemon=True)
         self.monitoring_thread.start()
         logger.info("屏幕监控已启动")
 
@@ -102,9 +103,9 @@ class ScreenManager:
             # 检测变化（如果启用）
             if self.monitoring_config.get("detect_changes", True):
                 current_hash = self._calculate_image_hash(screenshot)
-                if (self.last_screenshot_hash and
-                    self._calculate_change_ratio(self.last_screenshot_hash, current_hash) <
-                    self.monitoring_config.get("change_threshold", 0.1)):
+                if self.last_screenshot_hash and self._calculate_change_ratio(
+                    self.last_screenshot_hash, current_hash
+                ) < self.monitoring_config.get("change_threshold", 0.1):
                     logger.debug("屏幕变化小于阈值，跳过分析")
                     return None
                 self.last_screenshot_hash = current_hash
@@ -162,7 +163,7 @@ class ScreenManager:
         """计算图像哈希（简单实现）"""
         try:
             # 转换为灰度图并调整大小
-            gray_image = image.convert('L')
+            gray_image = image.convert("L")
             small_image = gray_image.resize((16, 16), Image.Resampling.LANCZOS)
 
             # 计算平均值
@@ -170,7 +171,7 @@ class ScreenManager:
             avg = sum(pixels) / len(pixels)
 
             # 生成哈希
-            hash_str = ''.join(['1' if pixel > avg else '0' for pixel in pixels])
+            hash_str = "".join(["1" if pixel > avg else "0" for pixel in pixels])
             return hash_str
         except Exception as e:
             logger.warning(f"图像哈希计算失败: {e}")

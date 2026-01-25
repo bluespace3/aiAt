@@ -4,9 +4,11 @@
 Flet 悬浮图标 - AI助手桌面入口
 """
 
-import flet as ft
 import threading
-from typing import Optional, Callable
+from typing import Callable, Optional
+
+import flet as ft
+
 from .flet_chat_window import FletChatWindow
 
 
@@ -53,18 +55,14 @@ class FletPetIcon:
 
         # 创建悬浮图标
         pet_icon = ft.Container(
-            content=ft.Icon(
-                ft.icons.Icons.CHAT,
-                size=32,
-                color=ft.Colors.BLUE
-            ),
+            content=ft.Icon(ft.icons.Icons.CHAT, size=32, color=ft.Colors.BLUE),
             width=60,
             height=60,
             bgcolor=ft.Colors.WHITE,
             border_radius=30,
             alignment=ft.alignment.Alignment.CENTER,
             tooltip="AI助手 - 点击打开聊天窗口",
-            on_click=self._on_icon_click
+            on_click=self._on_icon_click,
         )
 
         page.add(pet_icon)
@@ -128,8 +126,8 @@ def main():
     sys.path.insert(0, str(project_root))
 
     # 创建模型
-    from src.model.model_factory import create_model
     from src.model.config_loader import model_config_loader
+    from src.model.model_factory import create_model
 
     model_type = model_config_loader.get_model_type()
     model_config = model_config_loader.get_model_config(model_type)

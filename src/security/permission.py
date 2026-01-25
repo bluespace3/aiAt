@@ -22,7 +22,7 @@ class PermissionManager:
             "keyboard_monitoring": self.config.get("keyboard_monitoring", False),
             "mouse_monitoring": self.config.get("mouse_monitoring", False),
             "file_access": self.config.get("file_access", False),
-            "network_access": self.config.get("network_access", True)
+            "network_access": self.config.get("network_access", True),
         }
 
         # 权限描述
@@ -32,7 +32,7 @@ class PermissionManager:
             "keyboard_monitoring": "监听键盘输入（仅在陪伴模式下）",
             "mouse_monitoring": "监听鼠标操作（仅在陪伴模式下）",
             "file_access": "访问本地文件系统",
-            "network_access": "访问网络服务（如语音识别API）"
+            "network_access": "访问网络服务（如语音识别API）",
         }
 
         # 检查系统权限
@@ -66,10 +66,9 @@ class PermissionManager:
         try:
             # 检查麦克风权限
             import subprocess
+
             result = subprocess.run(
-                ["tccutil", "reset", "Microphone"],
-                capture_output=True,
-                text=True
+                ["tccutil", "reset", "Microphone"], capture_output=True, text=True
             )
             # 注意：实际实现中需要更复杂的权限检查逻辑
             logger.info("macOS权限检查完成")
@@ -170,7 +169,8 @@ class PermissionManager:
         """保存权限配置到文件"""
         try:
             import json
-            with open(filepath, 'w', encoding='utf-8') as f:
+
+            with open(filepath, "w", encoding="utf-8") as f:
                 json.dump(self.permissions, f, ensure_ascii=False, indent=2)
             logger.info(f"权限配置已保存: {filepath}")
         except Exception as e:
@@ -180,7 +180,8 @@ class PermissionManager:
         """从文件加载权限配置"""
         try:
             import json
-            with open(filepath, 'r', encoding='utf-8') as f:
+
+            with open(filepath, "r", encoding="utf-8") as f:
                 loaded_permissions = json.load(f)
                 self.permissions.update(loaded_permissions)
             logger.info(f"权限配置已加载: {filepath}")

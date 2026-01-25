@@ -4,13 +4,21 @@
 PyQt6 现代化聊天窗口
 """
 
+from PyQt6.QtCore import QEvent, Qt, QThread, pyqtSignal, pyqtSlot
+from PyQt6.QtGui import QBrush, QColor, QFont, QKeyEvent, QPainter
 from PyQt6.QtWidgets import (
-    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
-    QTextEdit, QPushButton, QLabel, QScrollArea,
-    QFrame, QSplitter, QSizePolicy
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QMainWindow,
+    QPushButton,
+    QScrollArea,
+    QSizePolicy,
+    QSplitter,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
 )
-from PyQt6.QtCore import Qt, pyqtSignal, QThread, pyqtSlot, QEvent
-from PyQt6.QtGui import QFont, QColor, QPainter, QBrush, QKeyEvent
 
 
 class InputTextEdit(QTextEdit):
@@ -140,6 +148,7 @@ class PyQtChatWindow(QMainWindow):
         """创建聊天显示区域"""
         # 导入MessageBubble
         from .message_bubble import MessageBubble
+
         self.MessageBubble = MessageBubble  # 保存引用
 
         # 使用 QScrollArea + QVBoxLayout 实现消息列表（支持动态高度）
@@ -440,6 +449,7 @@ class PyQtChatWindow(QMainWindow):
         else:
             # 模拟回复（用于测试）
             import random
+
             responses = [
                 "我明白了，这是一个很好的问题！",
                 "让我思考一下...",
@@ -561,9 +571,7 @@ class ModelWorker(QThread):
 
             # 调用模型（启用流式）
             response = self.model.generate_response(
-                self.prompt,
-                context={"history": self.history},
-                stream_callback=stream_callback
+                self.prompt, context={"history": self.history}, stream_callback=stream_callback
             )
 
             if not self._is_finished:

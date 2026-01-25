@@ -6,22 +6,18 @@
 支持 NVIDIA API 中的视觉模型进行图像理解。
 """
 
-import logging
 import base64
 import io
-from typing import Dict, Any, List, Optional, Union
+import logging
 from pathlib import Path
+from typing import Any, Dict, List, Optional, Union
 
 from openai import OpenAI
-
 from PIL import Image as PILImage
-from .model_interface import ModelInterface
+
 from ..config.defaults import ModelDefaults
-from ..exceptions import (
-    ModelLoadError,
-    ModelInferenceError,
-    InitializationError
-)
+from ..exceptions import InitializationError, ModelInferenceError, ModelLoadError
+from .model_interface import ModelInterface
 
 logger = logging.getLogger(__name__)
 
@@ -49,7 +45,7 @@ class VisionModel(ModelInterface):
         temperature: float = None,
         max_tokens: int = None,
         top_p: float = None,
-        timeout: int = None
+        timeout: int = None,
     ):
         """
         初始化视觉模型
@@ -66,10 +62,7 @@ class VisionModel(ModelInterface):
         # 检查是否有视觉模型配置
         self.api_key = api_key or self._load_api_key()
         if not self.api_key:
-            raise InitializationError(
-                "VisionModel",
-                "未设置 API 密钥"
-            )
+            raise InitializationError("VisionModel", "未设置 API 密钥")
 
         self.base_url = base_url or ModelDefaults.NVIDIA_API_BASE_URL
         # 优先使用配置中的 vision_model，如果未提供则使用第一个支持的视觉模型
@@ -78,8 +71,11 @@ class VisionModel(ModelInterface):
         else:
             try:
                 from ..config.config_manager import ConfigManager
+
                 config_mgr = ConfigManager()
-                self.model_name = config_mgr.get("model.vision_model", self.SUPPORTED_VISION_MODELS[0])
+                self.model_name = config_mgr.get(
+                    "model.vision_model", self.SUPPORTED_VISION_MODELS[0]
+                )
             except ImportError:
                 logger.debug("无法导入 ConfigManager，使用默认视觉模型")
                 self.model_name = self.SUPPORTED_VISION_MODELS[0]
@@ -108,12 +104,14 @@ class VisionModel(ModelInterface):
     def _load_api_key(self) -> Optional[str]:
         """从环境变量或配置文件加载 API 密钥"""
         import os
+
         api_key = os.getenv("NVIDIA_API_KEY")
         if api_key:
             return api_key
 
         # 尝试从 .env 文件读取
         import re
+
         possible_paths = [
             Path(__file__).parent.parent / ".env",
             Path(__file__).parent.parent.parent / ".env",
@@ -121,10 +119,10 @@ class VisionModel(ModelInterface):
         for config_path in possible_paths:
             if config_path.exists():
                 try:
-                    with open(config_path, 'r', encoding='utf-8') as f:
+                    with open(config_path, "r", encoding="utf-8") as f:
                         content = f.read()
                         # 支持标准 .env 格式: NVIDIA_API_KEY=value
-                        pattern = r'NVIDIA_API_KEY\s*=\s*([^\s#]+)'
+                        pattern = r"NVIDIA_API_KEY\s*=\s*([^\s#]+)"
                         match = re.search(pattern, content)
                         if match:
                             key_value = match.group(1)
@@ -133,7 +131,6 @@ class VisionModel(ModelInterface):
                 except Exception:
                     pass
         return None
-
 
     def _get_default_system_prompt(self) -> str:
         """获取默认系统提示词"""
@@ -155,11 +152,7 @@ class VisionModel(ModelInterface):
 }
 """
 
-    def generate_response(
-        self,
-        prompt: str,
-        context: Dict[str, Any] = None
-    ) -> str:
+    def generate_response(self, prompt: str, context: Dict[str, Any] = None) -> str:
         """
         生成文本响应（仅文本模式）
 
@@ -172,7 +165,7 @@ class VisionModel(ModelInterface):
         """
         messages = [
             {"role": "system", "content": self.system_prompt},
-            {"role": "user", "content": prompt}
+            {"role": "user", "content": prompt},
         ]
 
         try:
@@ -182,7 +175,7 @@ class VisionModel(ModelInterface):
                 temperature=self.temperature,
                 top_p=self.top_p,
                 max_tokens=self.max_tokens,
-                timeout=self.timeout
+                timeout=self.timeout,
             )
 
             content = response.choices[0].message.content
@@ -202,7 +195,7 @@ class VisionModel(ModelInterface):
         text: str = None,
         ui_elements: List[str] = None,
         image: Union[str, PILImage.Image, bytes, Path] = None,
-        additional_context: str = None
+        additional_context: str = None,
     ) -> Dict[str, Any]:
         """
         分析屏幕内容（多模态）
@@ -234,14 +227,13 @@ class VisionModel(ModelInterface):
         # 添加图像消息（如果有）
         user_message_content = []
         if image_content:
-            user_message_content.append({
-                "type": "image_url",
-                "image_url": {"url": f"data:image/png;base64,{image_content}"}
-            })
-        user_message_content.append({
-            "type": "text",
-            "text": prompt
-        })
+            user_message_content.append(
+                {
+                    "type": "image_url",
+                    "image_url": {"url": f"data:image/png;base64,{image_content}"},
+                }
+            )
+        user_message_content.append({"type": "text", "text": prompt})
         messages.append({"role": "user", "content": user_message_content})
 
         try:
@@ -251,7 +243,7 @@ class VisionModel(ModelInterface):
                 temperature=self.temperature,
                 top_p=self.top_p,
                 max_tokens=self.max_tokens,
-                timeout=self.timeout
+                timeout=self.timeout,
             )
 
             response_text = response.choices[0].message.content
@@ -261,7 +253,9 @@ class VisionModel(ModelInterface):
 
             # 保存历史
             if image_content:
-                history_msg = f"[图像分析] {len(ui_elements)}个UI元素, 文本长度{len(text) if text else 0}"
+                history_msg = (
+                    f"[图像分析] {len(ui_elements)}个UI元素, 文本长度{len(text) if text else 0}"
+                )
                 self._update_history("user", history_msg)
             self._update_history("assistant", response_text)
 
@@ -303,8 +297,8 @@ class VisionModel(ModelInterface):
                 raise ValueError(f"不支持的图像类型: {type(image)}")
 
             # 转换为RGB
-            if pil_image.mode != 'RGB':
-                pil_image = pil_image.convert('RGB')
+            if pil_image.mode != "RGB":
+                pil_image = pil_image.convert("RGB")
 
             # 调整大小（限制最大尺寸）
             max_size = 2048
@@ -319,17 +313,14 @@ class VisionModel(ModelInterface):
             pil_image.save(buffered, format="PNG", quality=95)
             img_bytes = buffered.getvalue()
 
-            return base64.b64encode(img_bytes).decode('utf-8')
+            return base64.b64encode(img_bytes).decode("utf-8")
 
         except Exception as e:
             logger.error(f"图像编码失败: {e}")
             raise ModelInferenceError(self.model_name, f"图像编码失败: {e}")
 
     def _build_vision_prompt(
-        self,
-        text: str,
-        ui_elements: List[str],
-        additional_context: str
+        self, text: str, ui_elements: List[str], additional_context: str
     ) -> str:
         """构建视觉分析提示词"""
         prompt_parts = []
@@ -351,10 +342,7 @@ class VisionModel(ModelInterface):
         return "".join(prompt_parts)
 
     def _parse_vision_response(
-        self,
-        response_text: str,
-        text: str,
-        ui_elements: List[str]
+        self, response_text: str, text: str, ui_elements: List[str]
     ) -> Dict[str, Any]:
         """解析视觉分析响应"""
         try:
@@ -392,7 +380,7 @@ class VisionModel(ModelInterface):
                 "detected_text": detected_text,
                 "ai_analysis": ai_reply,
                 "confidence": 0.9,
-                "analysis_method": f"vision_model_{self.model_name}"
+                "analysis_method": f"vision_model_{self.model_name}",
             }
 
             return result
@@ -408,7 +396,7 @@ class VisionModel(ModelInterface):
                 "detected_text": text or "",
                 "ai_analysis": response_text,
                 "confidence": 0.5,
-                "analysis_method": f"vision_model_{self.model_name}"
+                "analysis_method": f"vision_model_{self.model_name}",
             }
 
     def _infer_scene_type(self, text: str) -> str:
@@ -424,7 +412,7 @@ class VisionModel(ModelInterface):
             "browser": ["浏览器", "网址", "链接", "搜索", "http", "www", "网页"],
             "document": ["文档", "word", "pdf", "编辑", "保存", "excel", "ppt"],
             "chat": ["聊天", "消息", "对话", "微信", "qq", "钉钉", "whatsapp"],
-            "code": ["代码", "编程", "python", "java", "function", "class", "import"]
+            "code": ["代码", "编程", "python", "java", "function", "class", "import"],
         }
 
         for scene, keywords in scene_keywords.items():
@@ -434,10 +422,7 @@ class VisionModel(ModelInterface):
         return "other"
 
     def _fallback_text_analysis(
-        self,
-        text: str,
-        ui_elements: List[str],
-        additional_context: str
+        self, text: str, ui_elements: List[str], additional_context: str
     ) -> Dict[str, Any]:
         """回退到文本分析"""
         prompt = ""
@@ -455,7 +440,7 @@ class VisionModel(ModelInterface):
             "ai_analysis": response,
             "suggested_action": response[:100],
             "confidence": 0.7,
-            "analysis_method": f"vision_text_fallback_{self.model_name}"
+            "analysis_method": f"vision_text_fallback_{self.model_name}",
         }
 
     def get_context_history(self) -> List[Dict[str, str]]:
@@ -493,7 +478,7 @@ class VisionModel(ModelInterface):
             "temperature": self.temperature,
             "max_tokens": self.max_tokens,
             "top_p": self.top_p,
-            "timeout": self.timeout
+            "timeout": self.timeout,
         }
 
 
@@ -502,10 +487,7 @@ class VisionModelFactory:
 
     @staticmethod
     def create_model(
-        api_key: str = None,
-        model: str = None,
-        base_url: str = None,
-        **kwargs
+        api_key: str = None, model: str = None, base_url: str = None, **kwargs
     ) -> VisionModel:
         """
         创建视觉模型实例
@@ -519,20 +501,11 @@ class VisionModelFactory:
         Returns:
             VisionModel 实例
         """
-        return VisionModel(
-            api_key=api_key,
-            base_url=base_url,
-            model=model,
-            **kwargs
-        )
+        return VisionModel(api_key=api_key, base_url=base_url, model=model, **kwargs)
 
 
 # 便捷函数
-def create_vision_model(
-    api_key: str = None,
-    model: str = None,
-    **kwargs
-) -> VisionModel:
+def create_vision_model(api_key: str = None, model: str = None, **kwargs) -> VisionModel:
     """
     创建视觉模型（便捷函数）
 

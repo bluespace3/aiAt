@@ -19,6 +19,7 @@ sys.path.insert(0, str(src_dir))
 
 # 初始化日志管理器
 from src.utils.logger import LoggerManager
+
 logger_manager = LoggerManager()
 logger = logger_manager.get_logger(__name__)
 
@@ -30,11 +31,11 @@ def main():
     try:
         # 导入核心模块（使用绝对导入）
         from src.config.config_manager import ConfigManager
-        from src.ui.flet_pet_icon import FletPetIcon
         from src.model.mock_model import MockModel
-        from src.voice.voice_manager import VoiceManager
         from src.screen.screen_manager import ScreenManager
         from src.security.security_manager import SecurityManager
+        from src.ui.flet_pet_icon import FletPetIcon
+        from src.voice.voice_manager import VoiceManager
 
         # 记录系统信息
         logger_manager.log_system_info()
@@ -85,6 +86,7 @@ def main():
             except Exception as retry_e:
                 logger.warning(f"重试后仍然失败，使用 MockModel: {retry_e}")
                 from src.model.mock_model import MockModel
+
                 model = MockModel()
 
         # 初始化Flet悬浮图标（传入模型）
@@ -108,15 +110,18 @@ def main():
         default_mode = config_manager.get("mode.default_mode", "silent")
         if default_mode == "companion":
             from src.modes.companion_mode import CompanionMode
+
             companion_mode = CompanionMode(model, pet_icon, config_manager.get_section("mode"))
             companion_mode.activate()
         else:
             from src.modes.silent_mode import SilentMode
+
             silent_mode = SilentMode(model, pet_icon, config_manager.get_section("mode"))
             silent_mode.activate()
 
         # 启动Flet悬浮图标
         import flet as ft
+
         ft.app(target=pet_icon.build)
 
     except Exception as e:

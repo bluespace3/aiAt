@@ -67,7 +67,9 @@ class VoiceOrchestrator:
         # 线程安全队列（用于跨线程通信）
         self._message_queue = queue.Queue()
 
-        logger.info(f"语音交互协调器初始化完成（模式: {self.voice_mode}, 启用: {self.voice_enabled}）")
+        logger.info(
+            f"语音交互协调器初始化完成（模式: {self.voice_mode}, 启用: {self.voice_enabled}）"
+        )
 
     def _init_voice_manager(self):
         """初始化语音管理器"""
@@ -83,7 +85,9 @@ class VoiceOrchestrator:
                     "voice_id": self.config.get("voice", {}).get("voice_id", 0),
                 },
                 "wake_word": {
-                    "words": self.config.get("mode", {}).get("wake_words", ["小助手", "你好", "hello"]),
+                    "words": self.config.get("mode", {}).get(
+                        "wake_words", ["小助手", "你好", "hello"]
+                    ),
                     "language": self.config.get("voice", {}).get("language", "zh-CN"),
                 },
             }
@@ -178,10 +182,7 @@ class VoiceOrchestrator:
                 logger.debug("开始 TTS 语音播报...")
                 # 在单独的线程中进行 TTS，避免阻塞
                 threading.Thread(
-                    target=self._tts_worker,
-                    args=(ai_response,),
-                    daemon=True,
-                    name="TTS-Worker"
+                    target=self._tts_worker, args=(ai_response,), daemon=True, name="TTS-Worker"
                 ).start()
 
         except Exception as e:

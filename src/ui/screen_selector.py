@@ -8,7 +8,8 @@
 
 import logging
 import tkinter as tk
-from typing import Optional, Callable, Tuple
+from typing import Callable, Optional, Tuple
+
 from PIL import ImageGrab
 
 logger = logging.getLogger(__name__)
@@ -18,8 +19,7 @@ class ScreenSelector:
     """屏幕区域选择器 - F2快捷键触发"""
 
     def __init__(
-        self,
-        on_select_callback: Callable[[bytes, Tuple[int, int, int, int]], None] = None
+        self, on_select_callback: Callable[[bytes, Tuple[int, int, int, int]], None] = None
     ):
         """
         初始化屏幕选择器
@@ -50,6 +50,7 @@ class ScreenSelector:
     def _setup_dpi_awareness(self):
         """设置进程DPI感知（必须在创建任何窗口之前调用）"""
         import ctypes
+
         try:
             # 方法1: Per-Monitor DPI Aware (Windows 8.1+) - 推荐
             ctypes.windll.shcore.SetProcessDpiAwareness(2)
@@ -65,6 +66,7 @@ class ScreenSelector:
     def start_selection(self):
         """开始区域选择（在独立线程中运行）"""
         import threading
+
         threading.Thread(target=self._run_selection, daemon=True).start()
 
     def _run_selection(self):
@@ -80,6 +82,7 @@ class ScreenSelector:
 
             # 获取实际物理屏幕尺寸
             import ctypes
+
             try:
                 physical_width = ctypes.windll.user32.GetSystemMetrics(0)  # SM_CXSCREEN
                 physical_height = ctypes.windll.user32.GetSystemMetrics(1)  # SM_CYSCREEN
@@ -99,33 +102,29 @@ class ScreenSelector:
             self._scale_factor = scale_factor
 
             root.geometry(f"{screen_width}x{screen_height}")
-            root.attributes('-fullscreen', True)
-            root.attributes('-alpha', self.opacity)
-            root.attributes('-topmost', True)
+            root.attributes("-fullscreen", True)
+            root.attributes("-alpha", self.opacity)
+            root.attributes("-topmost", True)
 
             # 移除标题栏和边框
             root.overrideredirect(True)
 
             # 创建画布
-            canvas = tk.Canvas(
-                root,
-                bg='black',
-                highlightthickness=0
-            )
-            canvas.pack(fill='both', expand=True)
+            canvas = tk.Canvas(root, bg="black", highlightthickness=0)
+            canvas.pack(fill="both", expand=True)
 
             # 绑定鼠标事件
-            canvas.bind('<ButtonPress-1>', self._on_mouse_down)
-            canvas.bind('<B1-Motion>', self._on_mouse_drag)
-            canvas.bind('<ButtonRelease-1>', lambda e: self._on_mouse_up(e, root, canvas))
+            canvas.bind("<ButtonPress-1>", self._on_mouse_down)
+            canvas.bind("<B1-Motion>", self._on_mouse_drag)
+            canvas.bind("<ButtonRelease-1>", lambda e: self._on_mouse_up(e, root, canvas))
 
             # 绑定键盘事件（ESC取消）- 同时绑定到root和canvas
             def on_escape(event):
                 logger.info("用户按ESC取消选择")
                 root.quit()
 
-            root.bind('<Escape>', on_escape)
-            canvas.bind('<Escape>', on_escape)
+            root.bind("<Escape>", on_escape)
+            canvas.bind("<Escape>", on_escape)
             canvas.focus_set()  # 确保canvas可以获得键盘焦点
 
             # 显示提示文字
@@ -154,11 +153,7 @@ class ScreenSelector:
         instruction_text = "拖拽鼠标选择区域 | ESC取消"
 
         canvas.create_text(
-            width // 2,
-            height // 2,
-            text=instruction_text,
-            fill='white',
-            font=('Arial', 24, 'bold')
+            width // 2, height // 2, text=instruction_text, fill="white", font=("Arial", 24, "bold")
         )
 
     def _on_mouse_down(self, event):
@@ -187,10 +182,13 @@ class ScreenSelector:
         y2 = max(self._start_y, self._current_y)
 
         event.widget.create_rectangle(
-            x1, y1, x2, y2,
+            x1,
+            y1,
+            x2,
+            y2,
             outline=self.border_color,
             width=self.border_width,
-            tags="selection_rect"
+            tags="selection_rect",
         )
 
         # 显示尺寸信息
@@ -200,10 +198,10 @@ class ScreenSelector:
             x1 + 10,
             y1 - 20,
             text=size_text,
-            fill='white',
-            font=('Arial', 12),
-            anchor='w',
-            tags="size_info"
+            fill="white",
+            font=("Arial", 12),
+            anchor="w",
+            tags="size_info",
         )
 
     def _on_mouse_up(self, event, root, canvas):
@@ -230,18 +228,15 @@ class ScreenSelector:
 
         # 在新线程中执行截图（避免阻塞窗口关闭）
         import threading
-        threading.Thread(
-            target=self._do_screenshot,
-            args=(x1, y1, x2, y2),
-            daemon=True
-        ).start()
+
+        threading.Thread(target=self._do_screenshot, args=(x1, y1, x2, y2), daemon=True).start()
 
     def _do_screenshot(self, x1, y1, x2, y2):
         """执行截图（在后台线程中）"""
         # 截图
         try:
             # 获取保存的DPI缩放因子
-            scale_factor = getattr(self, '_scale_factor', 1.0)
+            scale_factor = getattr(self, "_scale_factor", 1.0)
 
             # Tkinter返回的是逻辑坐标，需要转换为物理坐标
             logger.info(f"逻辑坐标 (Tkinter): ({x1}, {y1}, {x2}, {y2})")
@@ -257,15 +252,13 @@ class ScreenSelector:
             logger.info(f"DPI缩放因子: {scale_factor:.2f}")
 
             # 截取选定区域
-            screenshot = ImageGrab.grab(
-                bbox=bbox,
-                all_screens=False
-            )
+            screenshot = ImageGrab.grab(bbox=bbox, all_screens=False)
 
             # 转换为 bytes
             import io
+
             img_bytes = io.BytesIO()
-            screenshot.save(img_bytes, format='PNG')
+            screenshot.save(img_bytes, format="PNG")
             image_data = img_bytes.getvalue()
 
             # 验证截图尺寸
@@ -278,19 +271,21 @@ class ScreenSelector:
                 logger.error(f"截图尺寸不匹配！实际={actual_size}, 期望={expected_size}")
 
             # 保存截图到调试目录
-            import tempfile
             import os
+            import tempfile
+
             debug_dir = os.path.join(tempfile.gettempdir(), "aiat_screenshots")
             os.makedirs(debug_dir, exist_ok=True)
 
             # 生成文件名（带时间戳）
             import time
+
             timestamp = time.strftime("%Y%m%d_%H%M%S")
             debug_filename = f"screenshot_{timestamp}_bbox{bbox}.png"
             debug_path = os.path.join(debug_dir, debug_filename)
 
             # 保存图片
-            screenshot.save(debug_path, format='PNG')
+            screenshot.save(debug_path, format="PNG")
             logger.info(f"调试图片已保存: {debug_path}")
 
             # 调用回调
@@ -303,7 +298,7 @@ class ScreenSelector:
 
 # 便捷函数
 def create_screen_selector(
-    on_select_callback: Callable[[bytes, Tuple[int, int, int, int]], None]
+    on_select_callback: Callable[[bytes, Tuple[int, int, int, int]], None],
 ) -> ScreenSelector:
     """
     创建屏幕选择器（便捷函数）

@@ -4,10 +4,11 @@
 系统托盘图标 - 集成pystray
 """
 
-import pystray
-from PIL import Image, ImageDraw
 import threading
 from pathlib import Path
+
+import pystray
+from PIL import Image, ImageDraw
 
 
 class TrayIcon:
@@ -23,7 +24,7 @@ class TrayIcon:
         # 创建一个简单的图标
         width = 64
         height = 64
-        image = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+        image = Image.new("RGBA", (width, height), (0, 0, 0, 0))
         dc = ImageDraw.Draw(image)
 
         # 绘制一个简单的机器人图标
@@ -58,7 +59,7 @@ class TrayIcon:
             pystray.MenuItem("显示窗口", self.on_show_window),
             pystray.MenuItem("隐藏窗口", self.on_hide_window),
             pystray.Menu.SEPARATOR,
-            pystray.MenuItem("退出", self.on_quit)
+            pystray.MenuItem("退出", self.on_quit),
         )
         return menu
 

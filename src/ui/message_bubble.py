@@ -4,13 +4,21 @@
 消息气泡组件
 """
 
-from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel,
-    QFrame, QTextEdit, QPushButton, QApplication, QSizePolicy
-)
-from PyQt6.QtCore import Qt, QSize, pyqtSignal
-from PyQt6.QtGui import QFont, QPainter, QBrush, QColor, QPen
 import datetime
+
+from PyQt6.QtCore import QSize, Qt, pyqtSignal
+from PyQt6.QtGui import QBrush, QColor, QFont, QPainter, QPen
+from PyQt6.QtWidgets import (
+    QApplication,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QSizePolicy,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
+)
 
 
 class MessageBubble(QWidget):
@@ -32,32 +40,32 @@ class MessageBubble(QWidget):
     def get_style_config(self):
         """获取样式配置"""
         configs = {
-            'user': {
-                'bubble_bg': '#0078d4',
-                'text_color': '#ffffff',  # 白色文字
-                'align': 'right',
-                'max_width': 400
+            "user": {
+                "bubble_bg": "#0078d4",
+                "text_color": "#ffffff",  # 白色文字
+                "align": "right",
+                "max_width": 400,
             },
-            'assistant': {
-                'bubble_bg': '#ffffff',
-                'text_color': '#000000',  # 黑色文字（提高对比度）
-                'align': 'left',
-                'max_width': 400
+            "assistant": {
+                "bubble_bg": "#ffffff",
+                "text_color": "#000000",  # 黑色文字（提高对比度）
+                "align": "left",
+                "max_width": 400,
             },
-            'system': {
-                'bubble_bg': '#fff3cd',
-                'text_color': '#856404',
-                'align': 'center',
-                'max_width': 500
+            "system": {
+                "bubble_bg": "#fff3cd",
+                "text_color": "#856404",
+                "align": "center",
+                "max_width": 500,
             },
-            'error': {
-                'bubble_bg': '#f8d7da',
-                'text_color': '#721c24',
-                'align': 'left',
-                'max_width': 500
-            }
+            "error": {
+                "bubble_bg": "#f8d7da",
+                "text_color": "#721c24",
+                "align": "left",
+                "max_width": 500,
+            },
         }
-        return configs.get(self.message_type, configs['assistant'])
+        return configs.get(self.message_type, configs["assistant"])
 
     def setup_ui(self):
         """设置UI"""
@@ -71,10 +79,10 @@ class MessageBubble(QWidget):
         main_layout.setContentsMargins(10, 5, 10, 5)
 
         # 对齐方式
-        align = self.style_config['align']
-        if align == 'right':
+        align = self.style_config["align"]
+        if align == "right":
             main_layout.setAlignment(Qt.AlignmentFlag.AlignRight)
-        elif align == 'center':
+        elif align == "center":
             main_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         # 气泡容器
@@ -93,7 +101,7 @@ class MessageBubble(QWidget):
         bubble_layout.setSpacing(4)
 
         # 顶部工具栏（复制按钮）
-        if self.message_type in ['user', 'assistant']:
+        if self.message_type in ["user", "assistant"]:
             toolbar = QHBoxLayout()
             toolbar.setContentsMargins(0, 0, 0, 5)
 
@@ -104,7 +112,7 @@ class MessageBubble(QWidget):
             copy_btn.setCursor(Qt.CursorShape.PointingHandCursor)
 
             # 根据消息类型设置按钮样式
-            if self.message_type == 'user':
+            if self.message_type == "user":
                 btn_style = """
                     QPushButton#copyButton {
                         background-color: rgba(255,255,255,0.2);
@@ -157,13 +165,13 @@ class MessageBubble(QWidget):
         # 设置垂直滚动条策略
         # AI消息：禁用滚动条，让内容自然扩展
         # 用户消息：按需显示滚动条
-        if self.message_type == 'assistant':
+        if self.message_type == "assistant":
             content_text.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         else:
             content_text.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
 
         # AI消息使用Markdown渲染，用户消息使用纯文本
-        if self.message_type == 'assistant':
+        if self.message_type == "assistant":
             # 使用Qt内置的Markdown支持（Qt 5.14+）
             content_text.setMarkdown(self.content)
         else:
@@ -171,8 +179,8 @@ class MessageBubble(QWidget):
             content_text.setPlainText(self.content)
 
         # 样式：用户消息使用更亮的白色
-        text_color = self.style_config['text_color']
-        if self.message_type == 'user':
+        text_color = self.style_config["text_color"]
+        if self.message_type == "user":
             # 使用纯白 + 文字阴影增强可读性
             text_style = f"""
                 QTextEdit#messageContent {{
@@ -196,7 +204,7 @@ class MessageBubble(QWidget):
                     background-color: rgba(255,255,255,0.15);
                 }}
             """
-        elif self.message_type == 'assistant':
+        elif self.message_type == "assistant":
             # AI消息使用Markdown样式（黑色文字）
             text_style = f"""
                 QTextEdit#messageContent {{
@@ -264,7 +272,7 @@ class MessageBubble(QWidget):
         bubble_layout.addWidget(content_text)
 
         # 时间戳（仅用户和AI消息）
-        if self.message_type in ['user', 'assistant']:
+        if self.message_type in ["user", "assistant"]:
             timestamp = datetime.datetime.now().strftime("%H:%M")
             time_label = QLabel(timestamp)
             time_label.setStyleSheet(f"""
@@ -275,7 +283,7 @@ class MessageBubble(QWidget):
                     background-color: transparent;
                 }}
             """)
-            if align == 'right':
+            if align == "right":
                 bubble_layout.setAlignment(time_label, Qt.AlignmentFlag.AlignRight)
             bubble_layout.addWidget(time_label)
 
@@ -295,7 +303,7 @@ class MessageBubble(QWidget):
         if self.content_text_widget:
             self.content = new_content
             # AI消息使用Markdown渲染
-            if self.message_type == 'assistant':
+            if self.message_type == "assistant":
                 self.content_text_widget.setMarkdown(new_content)
             else:
                 self.content_text_widget.setPlainText(new_content)
@@ -322,7 +330,7 @@ class MessageBubble(QWidget):
         char_count = len(self.content)
 
         # AI消息：根据内容动态扩展，使用保守的字符估算
-        if self.message_type == 'assistant':
+        if self.message_type == "assistant":
             # 使用保守的行数估算（每行约35字符，每行35px）
             chars_per_line = 35
             line_height = 35  # 增加行高确保内容完整显示
@@ -335,15 +343,19 @@ class MessageBubble(QWidget):
             content_height = estimated_lines * line_height
 
             # 总高度（额外增加20%的余量）
-            total_height = int((content_height + bubble_padding + copy_button_height + timestamp_height + 30) * 1.2)
+            total_height = int(
+                (content_height + bubble_padding + copy_button_height + timestamp_height + 30) * 1.2
+            )
 
             # 确保最小高度
             total_height = max(total_height, 150)
 
-            print(f"[HEIGHT] AI消息: 字符={char_count}, 行数={estimated_lines}, 高度={total_height}px")
+            print(
+                f"[HEIGHT] AI消息: 字符={char_count}, 行数={estimated_lines}, 高度={total_height}px"
+            )
 
         # 用户消息：根据内容动态调整，最多5行
-        elif self.message_type == 'user':
+        elif self.message_type == "user":
             # 估算行数（每行约40字符）
             chars_per_line = 40
             line_height = 80
@@ -355,9 +367,13 @@ class MessageBubble(QWidget):
             if estimated_lines > max_lines:
                 content_height = max_lines * line_height
 
-            total_height = int(content_height + bubble_padding + copy_button_height + timestamp_height + 10)
+            total_height = int(
+                content_height + bubble_padding + copy_button_height + timestamp_height + 10
+            )
 
-            print(f"[HEIGHT] 用户消息: 字符={char_count}, 行数={estimated_lines}, 高度={total_height}px")
+            print(
+                f"[HEIGHT] 用户消息: 字符={char_count}, 行数={estimated_lines}, 高度={total_height}px"
+            )
         else:
             # 系统消息：最小高度
             total_height = int(80 + bubble_padding)

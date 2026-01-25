@@ -7,11 +7,11 @@
 import json
 import logging
 from pathlib import Path
-from typing import Dict, Any, List, Optional
+from typing import Any, Dict, List, Optional
 
-from .model_interface import ModelInterface
 from ..config.defaults import ModelDefaults
 from ..exceptions import FileNotFoundError as PetHelperFileNotFoundError
+from .model_interface import ModelInterface
 
 logger = logging.getLogger(__name__)
 
@@ -46,21 +46,15 @@ class ContextManager:
         """
         # 对于有自己上下文管理的模型，这里保持接口一致性
         # 实际的上下文由模型内部维护
-        if hasattr(self.model, 'context_history'):
-            self.model.context_history.append({
-                "role": "user",
-                "content": user_input
-            })
-            self.model.context_history.append({
-                "role": "assistant",
-                "content": ai_response
-            })
+        if hasattr(self.model, "context_history"):
+            self.model.context_history.append({"role": "user", "content": user_input})
+            self.model.context_history.append({"role": "assistant", "content": ai_response})
             self._trim_history()
             self._save_context()
 
     def _trim_history(self):
         """裁剪历史记录以保持在限制内"""
-        if hasattr(self.model, 'context_history'):
+        if hasattr(self.model, "context_history"):
             max_messages = self.max_history_length * 2  # 用户+助手消息对
             if len(self.model.context_history) > max_messages:
                 # 保留最近的对话
@@ -86,7 +80,7 @@ class ContextManager:
         """保存上下文到文件"""
         try:
             context_data = self.get_current_context()
-            with open(self.context_file, 'w', encoding='utf-8') as f:
+            with open(self.context_file, "w", encoding="utf-8") as f:
                 json.dump(context_data, f, ensure_ascii=False, indent=2)
             logger.debug(f"上下文已保存到: {self.context_file}")
         except Exception as e:
@@ -105,11 +99,11 @@ class ContextManager:
                 logger.info("上下文文件不存在，使用空上下文")
                 return False
 
-            with open(self.context_file, 'r', encoding='utf-8') as f:
+            with open(self.context_file, "r", encoding="utf-8") as f:
                 context_data = json.load(f)
 
             # 对于有 context_history 属性的模型，设置上下文
-            if hasattr(self.model, 'context_history'):
+            if hasattr(self.model, "context_history"):
                 self.model.context_history = context_data
                 logger.info(f"已加载 {len(context_data)} 条上下文记录")
                 return True
@@ -134,10 +128,10 @@ class ContextManager:
         Returns:
             是否成功导出
         """
-        export_path = export_path or str(Path(self.context_file).with_suffix('.backup.json'))
+        export_path = export_path or str(Path(self.context_file).with_suffix(".backup.json"))
         try:
             context_data = self.get_current_context()
-            with open(export_path, 'w', encoding='utf-8') as f:
+            with open(export_path, "w", encoding="utf-8") as f:
                 json.dump(context_data, f, ensure_ascii=False, indent=2)
             logger.info(f"上下文已导出到: {export_path}")
             return True
@@ -160,7 +154,7 @@ class ContextManager:
             "assistant_messages": sum(1 for msg in history if msg.get("role") == "assistant"),
             "total_characters": sum(len(msg.get("content", "")) for msg in history),
             "context_file": self.context_file,
-            "file_exists": Path(self.context_file).exists()
+            "file_exists": Path(self.context_file).exists(),
         }
 
         # 计算最近消息的平均长度

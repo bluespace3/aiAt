@@ -184,6 +184,7 @@ class FloatingIcon:
             try:
                 logger.info("尝试打开设置窗口...")
                 from .settings import SettingsWindow
+
                 settings_window = SettingsWindow(self.root)
                 logger.info("设置窗口创建成功")
                 settings_window.show()
@@ -193,6 +194,7 @@ class FloatingIcon:
                 # 显示错误消息框
                 try:
                     import tkinter.messagebox as messagebox
+
                     messagebox.showerror("错误", f"无法打开设置窗口: {str(e)}")
                 except Exception as msg_error:
                     logger.error(f"显示错误消息框也失败了: {msg_error}")

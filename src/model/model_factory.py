@@ -7,17 +7,14 @@
 """
 
 import logging
-from typing import Dict, Any, Optional
+from typing import Any, Dict, Optional
 
-from .model_interface import ModelInterface
-from .mock_model import MockModel
-from .nvidia_model import NVIDIAModel, create_nvidia_model
-from .model_config import model_config_manager
 from ..config.defaults import ModelDefaults
-from ..exceptions import (
-    ModelLoadError,
-    InitializationError
-)
+from ..exceptions import InitializationError, ModelLoadError
+from .mock_model import MockModel
+from .model_config import model_config_manager
+from .model_interface import ModelInterface
+from .nvidia_model import NVIDIAModel, create_nvidia_model
 
 logger = logging.getLogger(__name__)
 
@@ -40,10 +37,7 @@ class ModelFactory:
 
     @classmethod
     def create_model(
-        cls,
-        model_type: str = None,
-        config: Dict[str, Any] = None,
-        force_reload: bool = False
+        cls, model_type: str = None, config: Dict[str, Any] = None, force_reload: bool = False
     ) -> ModelInterface:
         """
         创建模型实例
@@ -76,7 +70,7 @@ class ModelFactory:
                 raise InitializationError(
                     "ModelFactory",
                     f"不支持的模型类型: {model_type}。"
-                    f"支持的类型: {list(cls.MODEL_CREATORS.keys())}"
+                    f"支持的类型: {list(cls.MODEL_CREATORS.keys())}",
                 )
 
             logger.info(f"创建模型实例: {model_type}")
@@ -108,12 +102,7 @@ class ModelFactory:
         return "|".join(key_parts)
 
     @classmethod
-    def create_nvidia_model(
-        cls,
-        api_key: str = None,
-        model: str = None,
-        **kwargs
-    ) -> NVIDIAModel:
+    def create_nvidia_model(cls, api_key: str = None, model: str = None, **kwargs) -> NVIDIAModel:
         """
         便捷方法：通过工厂创建 NVIDIA 模型
 
@@ -174,8 +163,7 @@ class ModelFactory:
         if config is None:
             # 移除指定类型的所有缓存
             keys_to_remove = [
-                key for key in cls._model_cache.keys()
-                if key.startswith(model_type + "|")
+                key for key in cls._model_cache.keys() if key.startswith(model_type + "|")
             ]
             for key in keys_to_remove:
                 del cls._model_cache[key]
@@ -205,16 +193,19 @@ class ModelFactory:
         new_config = {}
 
         # 优先从 ConfigManager 获取 text_model 配置
-        if 'model' not in kwargs:
+        if "model" not in kwargs:
             try:
                 from ..config.config_manager import ConfigManager
-                config_mgr = ConfigManager()
-                new_config['model'] = config_mgr.get("model.text_model", model_config_manager.get_chat_model())
-            except Exception:
-                new_config['model'] = model_config_manager.get_chat_model()
 
-        if 'api_key' not in kwargs:
-            new_config['api_key'] = model_config_manager.get_api_key()
+                config_mgr = ConfigManager()
+                new_config["model"] = config_mgr.get(
+                    "model.text_model", model_config_manager.get_chat_model()
+                )
+            except Exception:
+                new_config["model"] = model_config_manager.get_chat_model()
+
+        if "api_key" not in kwargs:
+            new_config["api_key"] = model_config_manager.get_api_key()
 
         # 添加其他参数
         model_params = model_config_manager.get_model_params()
@@ -233,10 +224,7 @@ class ModelFactory:
 
 
 # ==================== 导出为顶层函数 ====================
-def create_model(
-    model_type: str = None,
-    config: Dict[str, Any] = None
-) -> ModelInterface:
+def create_model(model_type: str = None, config: Dict[str, Any] = None) -> ModelInterface:
     """
     创建模型实例（顶层便捷函数）
 
@@ -263,11 +251,7 @@ def create_model(
     return ModelFactory.create_model(model_type, config)
 
 
-def create_nvidia_model(
-    api_key: str = None,
-    model: str = None,
-    **kwargs
-) -> NVIDIAModel:
+def create_nvidia_model(api_key: str = None, model: str = None, **kwargs) -> NVIDIAModel:
     """
     创建 NVIDIA 模型（顶层便捷函数）
 

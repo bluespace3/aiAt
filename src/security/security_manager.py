@@ -6,6 +6,7 @@
 
 import logging
 from typing import Dict, List, Optional
+
 from .data_filter import DataFilter
 from .permission import PermissionManager
 
@@ -24,7 +25,7 @@ class SecurityManager:
         self.security_config = {
             "local_processing_only": self.config.get("local_processing_only", True),
             "log_sensitive_data": self.config.get("log_sensitive_data", False),
-            "auto_cleanup": self.config.get("auto_cleanup", True)
+            "auto_cleanup": self.config.get("auto_cleanup", True),
         }
 
     def filter_text(self, text: str) -> str:
@@ -113,7 +114,7 @@ class SecurityManager:
             "local_processing_only": self.security_config["local_processing_only"],
             "data_filter_enabled": self.data_filter.is_enabled(),
             "permissions": self.permission_manager.get_all_permissions(),
-            "can_run_basic_features": self.can_run_basic_features()
+            "can_run_basic_features": self.can_run_basic_features(),
         }
 
     def apply_security_policy(self, policy: Dict):
@@ -148,7 +149,7 @@ class SecurityManager:
             "local_processing": self.security_config["local_processing_only"],
             "data_filtering": self.data_filter.is_enabled(),
             "basic_permissions": self.can_run_basic_features(),
-            "sensitive_logging": not self.security_config["log_sensitive_data"]
+            "sensitive_logging": not self.security_config["log_sensitive_data"],
         }
 
         overall_compliant = all(compliance.values())

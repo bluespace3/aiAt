@@ -4,7 +4,8 @@
 大模型接口 - 调试阶段固定响应实现
 """
 
-from typing import Dict, Any, List
+from typing import Any, Dict, List
+
 from .model_interface import ModelInterface
 
 
@@ -20,7 +21,7 @@ class MockModel(ModelInterface):
             "browser": "检测到浏览器！需要我帮你查找页面上的信息吗？",
             "document": "检测到文档编辑！需要我帮你总结内容吗？",
             "chat": "检测到聊天界面！需要我帮你回复消息吗？",
-            "default": "我已经分析了当前屏幕内容，有什么我可以帮您的吗？"
+            "default": "我已经分析了当前屏幕内容，有什么我可以帮您的吗？",
         }
 
     def generate_response(self, prompt: str, context: Dict[str, Any] = None) -> str:
@@ -48,14 +49,8 @@ class MockModel(ModelInterface):
             response = "我收到了你的请求，但目前还在调试阶段，稍后会接入更强大的AI能力！"
 
         # 保存到上下文历史
-        self.context_history.append({
-            "role": "user",
-            "content": prompt
-        })
-        self.context_history.append({
-            "role": "assistant",
-            "content": response
-        })
+        self.context_history.append({"role": "user", "content": prompt})
+        self.context_history.append({"role": "assistant", "content": response})
 
         return response
 
@@ -98,8 +93,10 @@ class MockModel(ModelInterface):
             "scene_type": scene_type,
             "detected_text": text,
             "ui_elements": ui_elements,
-            "suggested_action": self.scene_responses.get(scene_type, self.scene_responses["default"]),
-            "confidence": 0.8  # 调试阶段固定置信度
+            "suggested_action": self.scene_responses.get(
+                scene_type, self.scene_responses["default"]
+            ),
+            "confidence": 0.8,  # 调试阶段固定置信度
         }
 
         return analysis_result

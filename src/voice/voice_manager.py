@@ -6,6 +6,7 @@
 
 import logging
 from typing import Callable, Optional
+
 from .asr import ASR
 from .tts import TTS
 from .wake_word import WakeWordDetector
@@ -34,7 +35,7 @@ class VoiceManager:
             asr_config = self.config.get("asr", {})
             self.asr = ASR(
                 language=asr_config.get("language", "zh-CN"),
-                energy_threshold=asr_config.get("energy_threshold", 300)
+                energy_threshold=asr_config.get("energy_threshold", 300),
             )
 
             # 初始化TTS
@@ -42,15 +43,14 @@ class VoiceManager:
             self.tts = TTS(
                 rate=tts_config.get("rate", 150),
                 volume=tts_config.get("volume", 0.8),
-                voice_id=tts_config.get("voice_id", 0)
+                voice_id=tts_config.get("voice_id", 0),
             )
 
             # 初始化唤醒词检测器
             wake_word_config = self.config.get("wake_word", {})
             wake_words = wake_word_config.get("words", ["小助手", "你好", "hello"])
             self.wake_word_detector = WakeWordDetector(
-                wake_words=wake_words,
-                language=wake_word_config.get("language", "zh-CN")
+                wake_words=wake_words, language=wake_word_config.get("language", "zh-CN")
             )
 
             logger.info("语音组件初始化完成")

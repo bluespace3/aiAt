@@ -5,9 +5,10 @@
 整合 ConfigManager 和 ModelConfigManager，提供统一的配置接口
 """
 
-import os
 import logging
-from typing import Dict, Any, Optional
+import os
+from typing import Any, Dict, Optional
+
 from ..config.defaults import ModelDefaults
 
 logger = logging.getLogger(__name__)
@@ -35,6 +36,7 @@ class ModelConfigLoader:
         """初始化配置管理器"""
         try:
             from ..config.config_manager import ConfigManager
+
             self._config_manager = ConfigManager()
             logger.info("ConfigManager 初始化成功")
         except Exception as e:
@@ -43,6 +45,7 @@ class ModelConfigLoader:
 
         try:
             from .model_config import model_config_manager
+
             self._model_config_manager = model_config_manager
             logger.info("ModelConfigManager 初始化成功")
         except Exception as e:
@@ -129,9 +132,9 @@ class ModelConfigLoader:
         if self._config_manager:
             try:
                 # ConfigManager 可能没有 reload 方法，尝试重新加载配置文件
-                if hasattr(self._config_manager, 'reload'):
+                if hasattr(self._config_manager, "reload"):
                     self._config_manager.reload()
-                elif hasattr(self._config_manager, '_load_config'):
+                elif hasattr(self._config_manager, "_load_config"):
                     self._config_manager._load_config()
             except Exception as e:
                 logger.debug(f"ConfigManager 重载跳过: {e}")
@@ -172,21 +175,15 @@ class ModelConfigLoader:
         # 从 ConfigManager 读取视觉模型配置
         if self._config_manager:
             config["model"] = self._config_manager.get(
-                "model.vision_model",
-                ModelDefaults.VISION_MODEL_NAME
+                "model.vision_model", ModelDefaults.VISION_MODEL_NAME
             )
             config["temperature"] = self._config_manager.get(
-                "model.temperature",
-                ModelDefaults.TEMPERATURE
+                "model.temperature", ModelDefaults.TEMPERATURE
             )
             config["max_tokens"] = self._config_manager.get(
-                "model.max_tokens",
-                ModelDefaults.MAX_TOKENS
+                "model.max_tokens", ModelDefaults.MAX_TOKENS
             )
-            config["top_p"] = self._config_manager.get(
-                "model.top_p",
-                ModelDefaults.TOP_P
-            )
+            config["top_p"] = self._config_manager.get("model.top_p", ModelDefaults.TOP_P)
 
         # API key 和 base_url 从文本模型配置复用
         if self._model_config_manager:

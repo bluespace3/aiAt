@@ -20,13 +20,14 @@ sys.path.insert(0, str(src_dir))
 
 # 初始化日志管理器
 from src.utils.logger import LoggerManager
+
 logger_manager = LoggerManager()
 logger = logger_manager.get_logger(__name__)
 
 
+import os
 import subprocess
 import sys
-import os
 
 
 class ChatWindowLauncher:
@@ -58,10 +59,7 @@ class ChatWindowLauncher:
             logger.info("Flet脚本创建成功")
 
             # 使用subprocess启动独立进程
-            self.chat_process = subprocess.Popen([
-                python_executable,
-                script_path
-            ])
+            self.chat_process = subprocess.Popen([python_executable, script_path])
             logger.info(f"Flet进程已启动，PID: {self.chat_process.pid}")
 
             self.is_chat_open = True
@@ -138,7 +136,7 @@ if __name__ == "__main__":
 '''
 
         # 写入脚本文件
-        with open(script_path, 'w', encoding='utf-8') as f:
+        with open(script_path, "w", encoding="utf-8") as f:
             f.write(script_content)
 
 
@@ -149,11 +147,11 @@ def main():
     try:
         # 导入核心模块（使用绝对导入）
         from src.config.config_manager import ConfigManager
-        from src.ui.floating_icon import FloatingIcon
         from src.model.mock_model import MockModel
-        from src.voice.voice_manager import VoiceManager
         from src.screen.screen_manager import ScreenManager
         from src.security.security_manager import SecurityManager
+        from src.ui.floating_icon import FloatingIcon
+        from src.voice.voice_manager import VoiceManager
 
         # 记录系统信息
         logger_manager.log_system_info()
@@ -204,6 +202,7 @@ def main():
             except Exception as retry_e:
                 logger.warning(f"重试后仍然失败，使用 MockModel: {retry_e}")
                 from src.model.mock_model import MockModel
+
                 model = MockModel()
 
         # 创建聊天窗口启动器
@@ -236,10 +235,12 @@ def main():
         default_mode = config_manager.get("mode.default_mode", "silent")
         if default_mode == "companion":
             from src.modes.companion_mode import CompanionMode
+
             companion_mode = CompanionMode(model, floating_icon, config_manager.get_section("mode"))
             companion_mode.activate()
         else:
             from src.modes.silent_mode import SilentMode
+
             # 创建兼容的UI对象
             class HybridUI:
                 def __init__(self, icon, launcher):

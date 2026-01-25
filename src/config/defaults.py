@@ -4,8 +4,8 @@
 配置常量定义 - 统一管理项目中的硬编码值
 """
 
-from typing import Final
 from enum import Enum
+from typing import Final
 
 
 # ==================== 窗口配置 ====================
@@ -66,8 +66,8 @@ class LogDefaults:
     LOG_RETENTION_DAYS: Final[int] = 30
 
     # 日志格式
-    LOG_FORMAT: Final[str] = '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-    LOG_DATE_FORMAT: Final[str] = '%Y-%m-%d %H:%M:%S'
+    LOG_FORMAT: Final[str] = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+    LOG_DATE_FORMAT: Final[str] = "%Y-%m-%d %H:%M:%S"
 
 
 # ==================== 性能配置 ====================
@@ -145,7 +145,7 @@ class ScreenDefaults:
         10: "Treat the image as a single character.",
         11: "Sparse text. Find as much text as possible in no particular order.",
         12: "Sparse text with OSD.",
-        13: "Raw line. Treat the image as a single text line,"
+        13: "Raw line. Treat the image as a single text line,",
     }
     DEFAULT_PSM_MODE: Final[int] = 3
 
@@ -181,12 +181,14 @@ class ModeDefaults:
     # 应用模式
     class AppMode(Enum):
         """应用模式枚举"""
-        SILENT = "silent"           # 静音模式
-        COMPANION = "companion"     # 陪伴模式
+
+        SILENT = "silent"  # 静音模式
+        COMPANION = "companion"  # 陪伴模式
 
     # 灵敏度级别
     class Sensitivity(Enum):
         """灵敏度枚举"""
+
         LOW = "low"
         MEDIUM = "medium"
         HIGH = "high"
@@ -205,10 +207,11 @@ class SecurityDefaults:
     # 数据过滤
     class ReplacementStrategy(Enum):
         """替换策略枚举"""
-        MASK = "mask"           # 用*号掩码
-        REMOVE = "remove"       # 删除
-        HASH = "hash"           # 用哈希值替换
-        FIXED = "fixed"         # 固定文本替换
+
+        MASK = "mask"  # 用*号掩码
+        REMOVE = "remove"  # 删除
+        HASH = "hash"  # 用哈希值替换
+        FIXED = "fixed"  # 固定文本替换
 
     DEFAULT_REPLACEMENT_CHAR: Final[str] = "*"
     DEFAULT_REPLACEMENT_STRATEGY: Final[str] = ReplacementStrategy.MASK.value
@@ -217,9 +220,16 @@ class SecurityDefaults:
 
     # 敏感信息类型
     SENSITIVE_TYPES: Final[list] = [
-        "password", "email", "phone", "id_card",
-        "bank_card", "credit_card", "ip_address",
-        "url_token", "file_path", "social_security"
+        "password",
+        "email",
+        "phone",
+        "id_card",
+        "bank_card",
+        "credit_card",
+        "ip_address",
+        "url_token",
+        "file_path",
+        "social_security",
     ]
 
     # 权限标志
@@ -242,11 +252,12 @@ class ModelDefaults:
 
     class ModelType(Enum):
         """模型类型枚举"""
-        MOCK = "mock"               # 模拟模型
-        OLLAMA = "ollama"           # Ollama本地模型
-        NVIDIA = "nvidia"           # NVIDIA API
-        OPENAI = "openai"           # OpenAI API
-        ANTHROPIC = "anthropic"     # Anthropic Claude
+
+        MOCK = "mock"  # 模拟模型
+        OLLAMA = "ollama"  # Ollama本地模型
+        NVIDIA = "nvidia"  # NVIDIA API
+        OPENAI = "openai"  # OpenAI API
+        ANTHROPIC = "anthropic"  # Anthropic Claude
 
     DEFAULT_MODEL: Final[str] = ModelType.MOCK.value
 
@@ -258,9 +269,16 @@ class ModelDefaults:
     OLLAMA_DEFAULT_HOST: Final[str] = "http://localhost:11434"
     OLLAMA_DEFAULT_MODEL: Final[str] = "llama3"
     OLLAMA_SUPPORTED_MODELS: Final[list] = [
-        "llama3", "llama3:8b", "llama3:70b",
-        "qwen", "qwen2", "qwen:7b", "qwen:14b",
-        "gemma", "gemma:2b", "gemma:7b"
+        "llama3",
+        "llama3:8b",
+        "llama3:70b",
+        "qwen",
+        "qwen2",
+        "qwen:7b",
+        "qwen:14b",
+        "gemma",
+        "gemma:2b",
+        "gemma:7b",
     ]
     OLLAMA_TIMEOUT: Final[int] = 60
 
@@ -274,7 +292,7 @@ class ModelDefaults:
         "meta/llama-3.1-70b-instruct",
         "meta/llama-3.1-8b-instruct",
         "microsoft/phi-3-medium-128k-instruct",
-        "mistralai/mistral-large"
+        "mistralai/mistral-large",
     ]
     NVIDIA_API_BASE_URL: Final[str] = "https://integrate.api.nvidia.com/v1"
     NVIDIA_CHAT_COMPLETIONS_PATH: Final[str] = "/chat/completions"
@@ -343,13 +361,13 @@ class RegexDefaults:
         "ip_address": r"\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}\b",
         "url_token": r"(?i)(token|api[_-]?key|access[_-]?token)[:：\s]*[a-zA-Z0-9_-]+",
         "file_path": r"(?i)(c:\\|/home/|/Users/)[^:\n\r]*",
-        "social_security": r"(?<!\d)(\d{3}-\d{2}-\d{4})(?!\d)"
+        "social_security": r"(?<!\d)(\d{3}-\d{2}-\d{4})(?!\d)",
     }
 
     # 正则表达式编译标志
     DEFAULT_REGEX_FLAGS: Final = 0
     MULTI_LINE_FLAG: Final = 0  # re.MULTILINE 将在使用时动态导入
-    IGNORECASE_FLAG: Final = 0   # re.IGNORECASE 将在使用时动态导入
+    IGNORECASE_FLAG: Final = 0  # re.IGNORECASE 将在使用时动态导入
 
 
 # ==================== 应用信息 ====================

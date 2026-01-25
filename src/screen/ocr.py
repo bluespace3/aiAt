@@ -5,11 +5,12 @@ OCR文本识别模块 - 使用pytesseract进行文本识别
 """
 
 import logging
-import pytesseract
-from PIL import Image, ImageEnhance, ImageFilter
+from typing import Dict, List, Optional
+
 import cv2
 import numpy as np
-from typing import Optional, Dict, List
+import pytesseract
+from PIL import Image, ImageEnhance, ImageFilter
 
 logger = logging.getLogger(__name__)
 
@@ -76,30 +77,28 @@ class OCR:
 
             # 获取详细数据
             data = pytesseract.image_to_data(
-                processed_image,
-                config=config,
-                output_type=pytesseract.Output.DICT
+                processed_image, config=config, output_type=pytesseract.Output.DICT
             )
 
             # 过滤置信度低的结果
             min_confidence = self.config.get("min_confidence", 50)
             filtered_data = {
-                'text': [],
-                'left': [],
-                'top': [],
-                'width': [],
-                'height': [],
-                'conf': []
+                "text": [],
+                "left": [],
+                "top": [],
+                "width": [],
+                "height": [],
+                "conf": [],
             }
 
-            for i in range(len(data['text'])):
-                if int(data['conf'][i]) >= min_confidence and data['text'][i].strip():
-                    filtered_data['text'].append(data['text'][i])
-                    filtered_data['left'].append(data['left'][i])
-                    filtered_data['top'].append(data['top'][i])
-                    filtered_data['width'].append(data['width'][i])
-                    filtered_data['height'].append(data['height'][i])
-                    filtered_data['conf'].append(data['conf'][i])
+            for i in range(len(data["text"])):
+                if int(data["conf"][i]) >= min_confidence and data["text"][i].strip():
+                    filtered_data["text"].append(data["text"][i])
+                    filtered_data["left"].append(data["left"][i])
+                    filtered_data["top"].append(data["top"][i])
+                    filtered_data["width"].append(data["width"][i])
+                    filtered_data["height"].append(data["height"][i])
+                    filtered_data["conf"].append(data["conf"][i])
 
             logger.info(f"OCR识别完成，找到 {len(filtered_data['text'])} 个文本块")
             return filtered_data
@@ -120,7 +119,7 @@ class OCR:
         """
         try:
             # 转换为灰度图
-            gray_image = image.convert('L')
+            gray_image = image.convert("L")
 
             # 应用配置的预处理选项
             preprocess_config = self.config.get("preprocess", {})
@@ -138,7 +137,7 @@ class OCR:
             # 二值化
             if preprocess_config.get("binarize", False):
                 threshold = preprocess_config.get("binarize_threshold", 128)
-                gray_image = gray_image.point(lambda x: 0 if x < threshold else 255, '1')
+                gray_image = gray_image.point(lambda x: 0 if x < threshold else 255, "1")
 
             # 调整大小（如果需要）
             resize_factor = preprocess_config.get("resize_factor", 1.0)
@@ -151,7 +150,7 @@ class OCR:
 
         except Exception as e:
             logger.warning(f"图像预处理失败，使用原始图像: {e}")
-            return image.convert('L')
+            return image.convert("L")
 
     def detect_language(self, text: str) -> List[str]:
         """
@@ -166,11 +165,11 @@ class OCR:
         languages = []
 
         # 检查是否包含中文字符
-        if any('\u4e00' <= char <= '\u9fff' for char in text):
+        if any("\u4e00" <= char <= "\u9fff" for char in text):
             languages.append("chinese")
 
         # 检查是否包含英文字符
-        if any('a' <= char.lower() <= 'z' for char in text):
+        if any("a" <= char.lower() <= "z" for char in text):
             languages.append("english")
 
         # 可以添加更多语言检测逻辑

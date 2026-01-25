@@ -6,11 +6,11 @@
 提供统一的接口处理图片识别任务，调用 VisionModel 进行分析。
 """
 
-import logging
 import base64
 import io
-from typing import Dict, Any, Optional, Callable
+import logging
 from pathlib import Path
+from typing import Any, Callable, Dict, Optional
 
 from PIL import Image as PILImage
 
@@ -32,9 +32,7 @@ class ImageAnalysisController:
         self.on_error_callback: Optional[Callable[[str], None]] = None
 
     def set_callbacks(
-        self,
-        on_result: Callable[[str], None] = None,
-        on_error: Callable[[str], None] = None
+        self, on_result: Callable[[str], None] = None, on_error: Callable[[str], None] = None
     ):
         """
         设置回调函数
@@ -46,11 +44,7 @@ class ImageAnalysisController:
         self.on_result_callback = on_result
         self.on_error_callback = on_error
 
-    def analyze_image_file(
-        self,
-        file_path: str,
-        image_data: bytes = None
-    ) -> str:
+    def analyze_image_file(self, file_path: str, image_data: bytes = None) -> str:
         """
         分析上传的图片文件
 
@@ -64,6 +58,7 @@ class ImageAnalysisController:
         try:
             # 0. 验证文件路径
             from pathlib import Path
+
             path_obj = Path(file_path).resolve()
 
             # 检查是否是文件
@@ -71,20 +66,18 @@ class ImageAnalysisController:
                 raise ValueError(f"路径不是文件: {file_path}")
 
             # 检查文件扩展名
-            allowed_extensions = {'.png', '.jpg', '.jpeg', '.bmp', '.gif', '.webp'}
+            allowed_extensions = {".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp"}
             if path_obj.suffix.lower() not in allowed_extensions:
                 raise ValueError(f"不支持的文件类型: {path_obj.suffix}")
 
             # 1. 读取图片数据（如果未提供）
             if image_data is None:
-                with open(file_path, 'rb') as f:
+                with open(file_path, "rb") as f:
                     image_data = f.read()
 
             # 2. 调用 VisionModel.analyze_screen_content()
             result = self.vision_model.analyze_screen_content(
-                image=file_path,
-                text=None,
-                ui_elements=[]
+                image=file_path, text=None, ui_elements=[]
             )
 
             # 3. 格式化结果为 Markdown
@@ -115,11 +108,7 @@ class ImageAnalysisController:
                 self.on_error_callback(error_msg)
             raise
 
-    def analyze_screenshot(
-        self,
-        image_bytes: bytes,
-        bbox: tuple = None
-    ) -> str:
+    def analyze_screenshot(self, image_bytes: bytes, bbox: tuple = None) -> str:
         """
         分析屏幕截图
 
@@ -137,17 +126,12 @@ class ImageAnalysisController:
 
             # 2. 调用 VisionModel.analyze_screen_content()
             result = self.vision_model.analyze_screen_content(
-                image=image_bytes,
-                text=None,
-                ui_elements=[]
+                image=image_bytes, text=None, ui_elements=[]
             )
 
             # 3. 格式化结果
             location_info = f"区域 {bbox}" if bbox else "全屏截图"
-            formatted_result = self._format_analysis_result(
-                result,
-                location_info
-            )
+            formatted_result = self._format_analysis_result(result, location_info)
 
             # 4. 通过回调返回结果
             if self.on_result_callback:
@@ -162,11 +146,7 @@ class ImageAnalysisController:
                 self.on_error_callback(error_msg)
             raise
 
-    def _format_analysis_result(
-        self,
-        result: Dict[str, Any],
-        source: str
-    ) -> str:
+    def _format_analysis_result(self, result: Dict[str, Any], source: str) -> str:
         """
         格式化分析结果为 Markdown
 

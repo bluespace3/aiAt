@@ -7,16 +7,16 @@
 import json
 import logging
 from pathlib import Path
-from typing import Dict, Any, Optional
+from typing import Any, Dict, Optional
 
 from .defaults import (
-    VoiceDefaults,
-    ScreenDefaults,
-    ModeDefaults,
-    WindowDefaults,
     AppearanceDefaults,
+    ModeDefaults,
+    ModelDefaults,
+    ScreenDefaults,
     SecurityDefaults,
-    ModelDefaults
+    VoiceDefaults,
+    WindowDefaults,
 )
 
 logger = logging.getLogger(__name__)
@@ -41,7 +41,7 @@ class ConfigManager:
                 "voice_id": 0,
                 "language": VoiceDefaults.DEFAULT_LANGUAGE,
                 "energy_threshold": VoiceDefaults.DEFAULT_ENERGY_THRESHOLD,
-                "auto_tts_enabled": VoiceDefaults.DEFAULT_AUTO_TTS_ENABLED
+                "auto_tts_enabled": VoiceDefaults.DEFAULT_AUTO_TTS_ENABLED,
             },
             "screen": {
                 "ocr_enabled": True,
@@ -56,20 +56,20 @@ class ConfigManager:
                     "sharpen": True,
                     "binarize": False,
                     "binarize_threshold": ScreenDefaults.BINARIZE_THRESHOLD,
-                    "resize_factor": ScreenDefaults.DEFAULT_RESIZE_FACTOR
-                }
+                    "resize_factor": ScreenDefaults.DEFAULT_RESIZE_FACTOR,
+                },
             },
             "mode": {
                 "default_mode": ModeDefaults.DEFAULT_MODE,
                 "companion_sensitivity": ModeDefaults.DEFAULT_SENSITIVITY,
                 "wake_words": ModeDefaults.WAKE_WORDS,
                 "text_selection": True,
-                "double_click": True
+                "double_click": True,
             },
             "appearance": {
                 "transparency": WindowDefaults.DEFAULT_TRANSPARENCY,
                 "always_on_top": AppearanceDefaults.DEFAULT_ALWAYS_ON_TOP,
-                "show_tray_icon": AppearanceDefaults.DEFAULT_SHOW_TRAY_ICON
+                "show_tray_icon": AppearanceDefaults.DEFAULT_SHOW_TRAY_ICON,
             },
             "security": {
                 "local_processing_only": SecurityDefaults.LOCAL_PROCESSING_ONLY,
@@ -78,7 +78,7 @@ class ConfigManager:
                 "data_filter": {
                     "enabled": True,
                     "replacement_char": SecurityDefaults.DEFAULT_REPLACEMENT_CHAR,
-                    "replacement_strategy": SecurityDefaults.DEFAULT_REPLACEMENT_STRATEGY
+                    "replacement_strategy": SecurityDefaults.DEFAULT_REPLACEMENT_STRATEGY,
                 },
                 "permissions": {
                     "microphone": SecurityDefaults.MICROPHONE_PERMISSION,
@@ -86,21 +86,21 @@ class ConfigManager:
                     "keyboard_monitoring": SecurityDefaults.KEYBOARD_MONITORING_PERMISSION,
                     "mouse_monitoring": SecurityDefaults.MOUSE_MONITORING_PERMISSION,
                     "file_access": SecurityDefaults.FILE_ACCESS_PERMISSION,
-                    "network_access": SecurityDefaults.NETWORK_ACCESS_PERMISSION
-                }
+                    "network_access": SecurityDefaults.NETWORK_ACCESS_PERMISSION,
+                },
             },
             "model": {
                 "type": ModelDefaults.DEFAULT_MODEL,
                 "text_model": ModelDefaults.TEXT_MODEL_NAME,
-                "vision_model": ModelDefaults.VISION_MODEL_NAME
-            }
+                "vision_model": ModelDefaults.VISION_MODEL_NAME,
+            },
         }
 
     def load_config(self):
         """加载配置文件"""
         try:
             if Path(self.config_file).exists():
-                with open(self.config_file, 'r', encoding='utf-8') as f:
+                with open(self.config_file, "r", encoding="utf-8") as f:
                     loaded_config = json.load(f)
                     # 合并默认配置和加载的配置
                     self.config = self._merge_configs(self.default_config, loaded_config)
@@ -120,7 +120,7 @@ class ConfigManager:
             # 确保配置目录存在
             Path(self.config_file).parent.mkdir(parents=True, exist_ok=True)
 
-            with open(self.config_file, 'w', encoding='utf-8') as f:
+            with open(self.config_file, "w", encoding="utf-8") as f:
                 json.dump(self.config, f, ensure_ascii=False, indent=2)
             logger.info(f"配置已保存到 {self.config_file}")
 
@@ -148,7 +148,7 @@ class ConfigManager:
         Returns:
             配置值或默认值
         """
-        keys = key.split('.')
+        keys = key.split(".")
         value = self.config
 
         try:
@@ -166,7 +166,7 @@ class ConfigManager:
             key: 配置键，支持点号分隔（如 "voice.rate"）
             value: 配置值
         """
-        keys = key.split('.')
+        keys = key.split(".")
         config = self.config
 
         try:
@@ -225,13 +225,22 @@ class ConfigManager:
         try:
             # 验证语音配置
             voice_config = self.get_section("voice")
-            assert isinstance(voice_config.get("rate", 0), int) and 50 <= voice_config.get("rate", 0) <= 300
-            assert isinstance(voice_config.get("volume", 0.0), (int, float)) and 0.0 <= voice_config.get("volume", 0.0) <= 1.0
+            assert (
+                isinstance(voice_config.get("rate", 0), int)
+                and 50 <= voice_config.get("rate", 0) <= 300
+            )
+            assert (
+                isinstance(voice_config.get("volume", 0.0), (int, float))
+                and 0.0 <= voice_config.get("volume", 0.0) <= 1.0
+            )
             assert isinstance(voice_config.get("auto_tts_enabled", True), bool)
 
             # 验证屏幕配置
             screen_config = self.get_section("screen")
-            assert isinstance(screen_config.get("analysis_interval", 0.0), (int, float)) and screen_config.get("analysis_interval", 0.0) > 0
+            assert (
+                isinstance(screen_config.get("analysis_interval", 0.0), (int, float))
+                and screen_config.get("analysis_interval", 0.0) > 0
+            )
 
             # 验证模式配置
             mode_config = self.get_section("mode")
@@ -240,7 +249,10 @@ class ConfigManager:
 
             # 验证外观配置
             appearance_config = self.get_section("appearance")
-            assert isinstance(appearance_config.get("transparency", 0.0), (int, float)) and 0.1 <= appearance_config.get("transparency", 0.0) <= 1.0
+            assert (
+                isinstance(appearance_config.get("transparency", 0.0), (int, float))
+                and 0.1 <= appearance_config.get("transparency", 0.0) <= 1.0
+            )
 
             # 验证模型配置
             model_config = self.get_section("model")
@@ -267,10 +279,10 @@ class ConfigManager:
             backup_file: 备份文件路径
         """
         if backup_file is None:
-            backup_file = str(Path(self.config_file).with_suffix('.backup.json'))
+            backup_file = str(Path(self.config_file).with_suffix(".backup.json"))
 
         try:
-            with open(backup_file, 'w', encoding='utf-8') as f:
+            with open(backup_file, "w", encoding="utf-8") as f:
                 json.dump(self.config, f, ensure_ascii=False, indent=2)
             logger.info(f"配置已备份到 {backup_file}")
 
@@ -285,11 +297,11 @@ class ConfigManager:
             backup_file: 备份文件路径
         """
         if backup_file is None:
-            backup_file = str(Path(self.config_file).with_suffix('.backup.json'))
+            backup_file = str(Path(self.config_file).with_suffix(".backup.json"))
 
         try:
             if Path(backup_file).exists():
-                with open(backup_file, 'r', encoding='utf-8') as f:
+                with open(backup_file, "r", encoding="utf-8") as f:
                     self.config = json.load(f)
                 self.save_config()
                 logger.info(f"配置已从 {backup_file} 恢复")
