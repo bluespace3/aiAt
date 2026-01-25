@@ -1,0 +1,77 @@
+{
+  "_comment": "Claude Code Hooks 配置示例 - 复制到 .claude/settings.json 使用",
+
+  "hooks": {
+    "SessionStart": [
+      {
+        "_comment": "会话开始时检查项目状态",
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python .scripts/session_start_hook.py"
+          }
+        ]
+      }
+    ],
+
+    "PreToolUse": [
+      {
+        "_comment": "在需要用户确认时播放提示音",
+        "matcher": "AskUserQuestion",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python .scripts/notify_simple.py confirmation"
+          }
+        ]
+      },
+      {
+        "_comment": "在删除文件前发出警告",
+        "matcher": "Bash(rm|del|delete)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python .scripts/warn_danger.py"
+          }
+        ]
+      }
+    ],
+
+    "PostToolUse": [
+      {
+        "_comment": "写入Python文件后检查代码质量",
+        "matcher": "Write.*\\.py$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python .scripts/code_quality_check.py"
+          }
+        ]
+      },
+      {
+        "_comment": "记录文件操作（仅用于统计，不阻塞）",
+        "matcher": "Read|Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python .scripts/file_operations_logger.py"
+          }
+        ]
+      }
+    ],
+
+    "Stop": [
+      {
+        "_comment": "会话结束时自动提交代码并播放完成音",
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python .scripts/auto_commit_stop_hook.py"
+          }
+        ]
+      }
+    ]
+  }
+}
