@@ -45,7 +45,8 @@
       "Bash(claude config get:*)",
       "Bash(PYTHONPATH=D:\\\\code\\\\py\\\\aiAt\\\\src pytest:*)",
       "Bash(venv/Scripts/python.exe:*)",
-      "Bash(ls:*)"
+      "Bash(ls:*)",
+      "Bash(timeout /t)"
     ]
   }
 }
