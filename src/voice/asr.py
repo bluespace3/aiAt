@@ -10,7 +10,7 @@ import queue
 import logging
 from typing import Optional, Callable
 
-from ..config.defaults import VoiceDefaults
+from ..config.defaults import VoiceDefaults, ScreenDefaults
 
 logger = logging.getLogger(__name__)
 
@@ -118,7 +118,7 @@ class ASR:
             import json
 
             # 使用配置常量中的模型路径
-            model_path = VoiceDefaults.DEFAULT_VOSK_MODEL_PATH
+            model_path = ScreenDefaults.DEFAULT_VOSK_MODEL_PATH
 
             if hasattr(self, '_vosk_model') and hasattr(self, '_vosk_recognizer'):
                 model = self._vosk_model

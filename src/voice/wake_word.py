@@ -9,6 +9,8 @@ import threading
 import logging
 from typing import Callable, Optional
 
+from ..config.defaults import ScreenDefaults
+
 logger = logging.getLogger(__name__)
 
 
@@ -117,7 +119,7 @@ class WakeWordDetector:
             from vosk import Model, KaldiRecognizer
             import json
 
-            model_path = "models/vosk-model-small-zh-cn-0.22"
+            model_path = ScreenDefaults.DEFAULT_VOSK_MODEL_PATH
             model = Model(model_path)
             recognizer = KaldiRecognizer(model, 16000)
 

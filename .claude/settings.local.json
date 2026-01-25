@@ -25,20 +25,20 @@
       "Bash(pytest:*)",
       "Bash(cd:*)",
       "Bash(git -C \"D:\\\\code\\\\py\\\\aiAt\" add -A)",
-      "Bash(git -C \"D:\\\\code\\\\py\\\\aiAt\" status)"
-    ]
-  },
-  "hooks": {
-    "Stop": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "if [ -n \"$(git status --porcelain)\" ]; then git add -A && git commit -m \"auto backup: $(date '+%Y-%m-%d %H:%M:%S')\" && echo '代码已自动备份提交'; fi"
-          }
-        ]
-      }
+      "Bash(git -C \"D:\\\\code\\\\py\\\\aiAt\" status)",
+      "Bash(type:*)",
+      "Bash(findstr:*)",
+      "Bash(find:*)",
+      "Bash(if exist:*)",
+      "Bash(tasklist:*)",
+      "Bash(taskkill:*)",
+      "Bash(pre-commit run --all-files --verbose)",
+      "Bash(pip install pre-commit)",
+      "Bash(pre-commit install)",
+      "Bash(pre-commit run --all-files)",
+      "Bash(del:*)",
+      "Bash(cmd:*)",
+      "Bash(set:*)"
     ]
   }
 }

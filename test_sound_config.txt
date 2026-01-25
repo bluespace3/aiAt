@@ -1,0 +1,1 @@
+Sound notification configuration test file

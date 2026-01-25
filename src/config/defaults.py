@@ -170,7 +170,7 @@ class ScreenDefaults:
     MAX_ANALYSIS_INTERVAL: Final[float] = 30.0
 
     # Vosk模型路径
-    DEFAULT_VOSK_MODEL_PATH: Final[str] = "models/vosk-model-small-zh-cn-0.22"
+    DEFAULT_VOSK_MODEL_PATH: Final[str] = "models/vosk-model-small-cn-0.22"
 
 
 # ==================== 模式配置 ====================
