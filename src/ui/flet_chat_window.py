@@ -888,7 +888,7 @@ class FletChatWindow:
             debug_log.close()
 
     def _process_ocr_screenshot(self, image_data: bytes):
-        """处理OCR截图 - 使用VisionModel进行识别+翻译"""
+        """处理OCR截图 - 使用VisionModel进行识别+翻译."""
         try:
             # 检查视觉模型是否可用
             if not self.vision_model:
@@ -896,32 +896,29 @@ class FletChatWindow:
                 return
 
             # 1. 使用VisionModel进行OCR识别
-            # 构建OCR专用提示词
-            ocr_prompt = """请识别图片中的所有文字内容。
-要求：
-1. 只输出文字内容，不要添加任何解释或分析
-2. 保持原有的文字布局和格式
-3. 如果图片中没有文字，请输出"未识别到任何文字"
+            # 构建OCR专用提示词 - 强调只输出文字，不要分析
+            ocr_prompt = """【重要】你现在是OCR文字识别工具，不是AI助手。
 
-请直接输出识别到的文字："""
+任务要求：
+1. 识别图片中的所有文字（包括按钮、标题、正文等）
+2. 在"## 识别内容"部分完整列出所有文字，保持原有格式
+3. 在"## AI 回复"部分只输出：[OCR识别完成]，不要有任何分析、解释或建议
+4. 如果图片中没有文字，在"## 识别内容"部分输出：未识别到任何文字
+
+记住：只做文字识别，不要分析图片内容！"""
 
             # 调用VisionModel进行OCR识别
-            # 注意：image_data是bytes类型，可以直接传递
             result = self.vision_model.analyze_screen_content(
-                image=image_data,  # 直接传递bytes
+                image=image_data,
                 text=None,
                 ui_elements=[],
                 additional_context=ocr_prompt,
             )
 
-            # 从结果中提取识别的文字
-            # analyze_screen_content返回的Dict包含ai_analysis字段
-            response_text = result.get("ai_analysis", "")
+            # 从结果中提取识别的文字（使用detected_text字段）
+            original_text = result.get("detected_text", "").strip()
 
-            # 提取文字内容（移除可能的格式标记）
-            original_text = self._extract_text_from_ocr_response(response_text)
-
-            if not original_text or "未识别到任何文字" in original_text:
+            if not original_text or original_text == "未识别到任何文字":
                 self._add_message_to_ui("error", "OCR未识别到任何文本")
                 return
 
@@ -941,25 +938,8 @@ class FletChatWindow:
 
             traceback.print_exc()
 
-    def _extract_text_from_ocr_response(self, response: str) -> str:
-        """从VisionModel的OCR响应中提取文字"""
-        import re
-
-        # 移除可能的markdown代码块标记
-        text = re.sub(r"^```.*?\n", "", response, flags=re.DOTALL)
-        text = re.sub(r"\n```.*?$", "", text, flags=re.DOTALL)
-
-        # 移除开头的"未识别到任何文字"提示（如果有）
-        if text.startswith("未识别到任何文字"):
-            return ""
-
-        # 移除多余的空白字符
-        text = text.strip()
-
-        return text
-
     def _translate_text(self, text: str) -> str:
-        """使用VisionModel进行翻译"""
+        """使用VisionModel进行翻译."""
         # 检查视觉模型是否可用
         if not self.vision_model:
             # 如果视觉模型不可用，返回原文
@@ -971,23 +951,38 @@ class FletChatWindow:
             from ..model.config_loader import model_config_loader
 
             target_lang = model_config_loader.get_translation_target_lang()
-            source_lang = model_config_loader.get_translation_source_lang()
 
-            # 构建翻译提示词
+            # 构建翻译提示词 - 只输出翻译结果
             lang_map = {"zh": "中文", "en": "English", "ja": "日本語", "ko": "한국어"}
 
             target_lang_name = lang_map.get(target_lang, target_lang)
 
-            prompt = f"""请将以下文本翻译为{target_lang_name}：
+            prompt = f"""你现在是专业翻译工具。
+
+任务：将以下文本翻译为{target_lang_name}。
+
+要求：
+1. 只输出翻译结果，不要添加任何解释、注释或说明
+2. 保持原文的格式和结构
+3. 如果有专有名词，可以保留原文
 
 原文：
 {text}
 
-翻译结果："""
+翻译："""
 
             # 调用现有模型进行翻译
             response = self.vision_model.generate_response(prompt)
-            return response.strip()
+
+            # 清理响应，移除可能的额外内容
+            translated = response.strip()
+            # 移除可能的"翻译："前缀
+            if translated.startswith("翻译："):
+                translated = translated[3:].strip()
+            if translated.startswith("翻译:"):
+                translated = translated[3:].strip()
+
+            return translated
 
         except Exception as e:
             # 如果翻译失败，返回原文
