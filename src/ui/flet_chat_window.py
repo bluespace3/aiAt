@@ -911,12 +911,12 @@ class FletChatWindow:
                 image=image_data,  # 直接传递bytes
                 text=None,
                 ui_elements=[],
-                additional_context=ocr_prompt
+                additional_context=ocr_prompt,
             )
 
             # 从结果中提取识别的文字
             # analyze_screen_content返回的Dict包含ai_analysis字段
-            response_text = result.get('ai_analysis', '')
+            response_text = result.get("ai_analysis", "")
 
             # 提取文字内容（移除可能的格式标记）
             original_text = self._extract_text_from_ocr_response(response_text)
@@ -946,8 +946,8 @@ class FletChatWindow:
         import re
 
         # 移除可能的markdown代码块标记
-        text = re.sub(r'^```.*?\n', '', response, flags=re.DOTALL)
-        text = re.sub(r'\n```.*?$', '', text, flags=re.DOTALL)
+        text = re.sub(r"^```.*?\n", "", response, flags=re.DOTALL)
+        text = re.sub(r"\n```.*?$", "", text, flags=re.DOTALL)
 
         # 移除开头的"未识别到任何文字"提示（如果有）
         if text.startswith("未识别到任何文字"):
