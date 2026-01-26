@@ -231,10 +231,7 @@ class FletChatWindow:
             self.screen_selector = ScreenSelector(on_select_callback=self._on_region_selected)
 
             # 创建全局快捷键管理器，支持F2和F3
-            hotkey_callbacks = {
-                "f2": self._on_f2_pressed,
-                "f3": self._on_f3_pressed
-            }
+            hotkey_callbacks = {"f2": self._on_f2_pressed, "f3": self._on_f3_pressed}
             self.hotkey_manager = GlobalHotkeyManager(hotkey_callbacks)
 
             # 启动监听（可能失败，但不影响主程序）
@@ -300,8 +297,8 @@ class FletChatWindow:
 
     def _on_region_selected_ocr(self, image_data: bytes, bbox: tuple):
         """F3区域选择完成回调 - 使用OCR专用文件名"""
-        import tempfile
         import os
+        import tempfile
         import time
 
         location_info = f"区域 {bbox}"
@@ -325,6 +322,7 @@ class FletChatWindow:
         except Exception as e:
             print(f"保存OCR截图失败: {e}")
             import traceback
+
             traceback.print_exc()
             return
 
@@ -344,7 +342,7 @@ class FletChatWindow:
         self._screenshot_check_running = False
 
         # 停止OCR检查线程
-        if hasattr(self, '_ocr_check_running'):
+        if hasattr(self, "_ocr_check_running"):
             self._ocr_check_running = False
 
         # 停止TTS引擎
@@ -420,8 +418,10 @@ class FletChatWindow:
 
         # 检查OCR线程是否在运行
         ocr_thread_alive = (
-            hasattr(self, '_ocr_check_running') and self._ocr_check_running
-            and hasattr(self, '_ocr_check_thread') and self._ocr_check_thread
+            hasattr(self, "_ocr_check_running")
+            and self._ocr_check_running
+            and hasattr(self, "_ocr_check_thread")
+            and self._ocr_check_thread
             and self._ocr_check_thread.is_alive()
         )
 
@@ -446,7 +446,9 @@ class FletChatWindow:
         )
 
         # 处理F2截图
-        if not screenshot_thread_alive and (os.path.exists(temp_file) or trigger_exists or force_check_exists):
+        if not screenshot_thread_alive and (
+            os.path.exists(temp_file) or trigger_exists or force_check_exists
+        ):
             self._screenshot_check_running = True
             self._check_thread = threading.Thread(
                 target=self._periodic_screenshot_check,
@@ -730,7 +732,7 @@ class FletChatWindow:
         last_heartbeat_time = time.time()
 
         try:
-            while getattr(self, '_ocr_check_running', False):
+            while getattr(self, "_ocr_check_running", False):
                 # 关键修复：主动检查page session是否有效
                 # 如果page已销毁，session访问会抛出异常
                 page_alive = False
@@ -779,15 +781,15 @@ class FletChatWindow:
                     if not os.path.exists(temp_file):
                         # 即使没有文件，也记录心跳日志（每30次循环）
                         if loop_count % 30 == 0:
-                            log_msg(f"💓 OCR心跳: 定期检查线程运行中 (第{loop_count}次循环, 无文件)")
+                            log_msg(
+                                f"💓 OCR心跳: 定期检查线程运行中 (第{loop_count}次循环, 无文件)"
+                            )
                         continue
 
                     try:
                         # 获取文件修改时间
                         current_mtime = os.path.getmtime(temp_file)
-                        log_msg(
-                            f"检测到OCR截图文件，修改时间: {current_mtime}"
-                        )
+                        log_msg(f"检测到OCR截图文件，修改时间: {current_mtime}")
 
                         # 在处理之前再次检查page session是否仍然有效
                         try:
@@ -850,26 +852,30 @@ class FletChatWindow:
                         except Exception as e:
                             log_msg(f"⚠️ 启动OCR分析线程失败: {e}")
                             import traceback
+
                             traceback.print_exc(file=debug_log)
 
                     except Exception as e:
                         log_msg(f"处理OCR截图失败: {e}")
                         import traceback
+
                         traceback.print_exc(file=debug_log)
 
                 except Exception as e:
                     # 捕获循环中的所有异常，防止线程退出
                     log_msg(f"❌ OCR检查过程异常（线程将继续运行）: {e}")
                     import traceback
+
                     traceback.print_exc(file=debug_log)
                     # 继续运行，不退出
 
         except Exception as e:
             log_msg(f"❌ OCR定期检查线程异常退出 (TID: {thread_id}): {e}")
             import traceback
+
             traceback.print_exc(file=debug_log)
         finally:
-            if hasattr(self, '_ocr_check_running'):
+            if hasattr(self, "_ocr_check_running"):
                 self._ocr_check_running = False
             # 删除心跳文件
             try:
@@ -882,18 +888,40 @@ class FletChatWindow:
             debug_log.close()
 
     def _process_ocr_screenshot(self, image_data: bytes):
-        """处理OCR截图 - 识别+翻译"""
+        """处理OCR截图 - 使用VisionModel进行识别+翻译"""
         try:
-            # 1. OCR识别
-            from ..screen.ocr import OCR
-            from PIL import Image
-            import io
+            # 检查视觉模型是否可用
+            if not self.vision_model:
+                self._add_message_to_ui("error", "视觉模型未启用，无法进行OCR识别")
+                return
 
-            img = Image.open(io.BytesIO(image_data))
-            ocr = OCR()
-            original_text = ocr.recognize_text(img)
+            # 1. 使用VisionModel进行OCR识别
+            # 构建OCR专用提示词
+            ocr_prompt = """请识别图片中的所有文字内容。
+要求：
+1. 只输出文字内容，不要添加任何解释或分析
+2. 保持原有的文字布局和格式
+3. 如果图片中没有文字，请输出"未识别到任何文字"
 
-            if not original_text:
+请直接输出识别到的文字："""
+
+            # 调用VisionModel进行OCR识别
+            # 注意：image_data是bytes类型，可以直接传递
+            result = self.vision_model.analyze_screen_content(
+                image=image_data,  # 直接传递bytes
+                text=None,
+                ui_elements=[],
+                additional_context=ocr_prompt
+            )
+
+            # 从结果中提取识别的文字
+            # analyze_screen_content返回的Dict包含ai_analysis字段
+            response_text = result.get('ai_analysis', '')
+
+            # 提取文字内容（移除可能的格式标记）
+            original_text = self._extract_text_from_ocr_response(response_text)
+
+            if not original_text or "未识别到任何文字" in original_text:
                 self._add_message_to_ui("error", "OCR未识别到任何文本")
                 return
 
@@ -901,16 +929,34 @@ class FletChatWindow:
             translated_text = self._translate_text(original_text)
 
             # 3. 格式化结果
-            result = self._format_ocr_translation_result(original_text, translated_text)
+            formatted_result = self._format_ocr_translation_result(original_text, translated_text)
 
             # 4. 显示到UI
-            self._add_message_to_ui("assistant", result)
+            self._add_message_to_ui("assistant", formatted_result)
 
         except Exception as e:
             error_msg = f"OCR+翻译处理失败: {str(e)}"
             self._add_message_to_ui("error", error_msg)
             import traceback
+
             traceback.print_exc()
+
+    def _extract_text_from_ocr_response(self, response: str) -> str:
+        """从VisionModel的OCR响应中提取文字"""
+        import re
+
+        # 移除可能的markdown代码块标记
+        text = re.sub(r'^```.*?\n', '', response, flags=re.DOTALL)
+        text = re.sub(r'\n```.*?$', '', text, flags=re.DOTALL)
+
+        # 移除开头的"未识别到任何文字"提示（如果有）
+        if text.startswith("未识别到任何文字"):
+            return ""
+
+        # 移除多余的空白字符
+        text = text.strip()
+
+        return text
 
     def _translate_text(self, text: str) -> str:
         """使用VisionModel进行翻译"""
@@ -923,16 +969,12 @@ class FletChatWindow:
         try:
             # 获取翻译配置
             from ..model.config_loader import model_config_loader
+
             target_lang = model_config_loader.get_translation_target_lang()
             source_lang = model_config_loader.get_translation_source_lang()
 
             # 构建翻译提示词
-            lang_map = {
-                "zh": "中文",
-                "en": "English",
-                "ja": "日本語",
-                "ko": "한국어"
-            }
+            lang_map = {"zh": "中文", "en": "English", "ja": "日本語", "ko": "한국어"}
 
             target_lang_name = lang_map.get(target_lang, target_lang)
 
@@ -951,6 +993,7 @@ class FletChatWindow:
             # 如果翻译失败，返回原文
             print(f"翻译失败，返回原文: {e}")
             import traceback
+
             traceback.print_exc()
             return text
 
@@ -966,7 +1009,7 @@ class FletChatWindow:
             "### 翻译",
             "",
             translated,
-            ""
+            "",
         ]
         return "\n".join(lines)
 
