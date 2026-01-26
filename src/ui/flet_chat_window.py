@@ -70,6 +70,10 @@ class FletChatWindow:
         self._last_screenshot_time = 0  # 上次截图的修改时间
         self._is_page_active = False  # page是否仍然活跃（未销毁）
 
+        # F3 OCR检查
+        self._ocr_check_running = False
+        self._ocr_check_thread = None
+
         # TTS相关属性
         self.tts = None
         self.config_manager = None

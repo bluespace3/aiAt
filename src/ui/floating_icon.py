@@ -257,7 +257,7 @@ class FloatingIcon:
         """F3快捷键处理 - OCR+翻译"""
         logger.info("F3 快捷键触发，启动屏幕选择")
         if self.screen_selector:
-            # 为OCR设置特殊的回调
+            # 为F3设置OCR专用回调
             self.screen_selector.on_select_callback = self._on_region_selected_ocr
             self.screen_selector.start_selection()
 
