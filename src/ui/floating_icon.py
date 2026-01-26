@@ -227,10 +227,7 @@ class FloatingIcon:
             self.screen_selector = ScreenSelector(on_select_callback=self._on_region_selected)
 
             # 创建全局快捷键管理器，支持F2和F3
-            hotkey_callbacks = {
-                "f2": self._on_f2_pressed,
-                "f3": self._on_f3_pressed
-            }
+            hotkey_callbacks = {"f2": self._on_f2_pressed, "f3": self._on_f3_pressed}
             self.hotkey_manager = GlobalHotkeyManager(hotkey_callbacks)
 
             # 启动监听
@@ -336,8 +333,8 @@ class FloatingIcon:
 
     def _on_region_selected_ocr(self, image_data: bytes, bbox: tuple):
         """F3区域选择完成回调 - 使用OCR专用文件名"""
-        import tempfile
         import os
+        import tempfile
         import time
 
         logger.info(f"F3屏幕区域选择完成: {bbox}")
