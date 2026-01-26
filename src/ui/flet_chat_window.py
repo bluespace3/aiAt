@@ -226,15 +226,19 @@ class FletChatWindow:
             # 创建屏幕选择器（这个通常不会失败）
             self.screen_selector = ScreenSelector(on_select_callback=self._on_region_selected)
 
-            # 创建全局快捷键管理器
-            self.hotkey_manager = GlobalHotkeyManager(on_f2_callback=self._on_f2_pressed)
+            # 创建全局快捷键管理器，支持F2和F3
+            hotkey_callbacks = {
+                "f2": self._on_f2_pressed,
+                "f3": self._on_f3_pressed
+            }
+            self.hotkey_manager = GlobalHotkeyManager(hotkey_callbacks)
 
             # 启动监听（可能失败，但不影响主程序）
             success = self.hotkey_manager.start_listening()
             if success:
-                print("全局快捷键监听已启动 (F2触发屏幕选择)")
+                print("全局快捷键监听已启动 (F2/F3触发屏幕选择)")
             else:
-                print("全局快捷键监听启动失败，F2功能不可用")
+                print("全局快捷键监听启动失败，F2/F3功能不可用")
                 print("提示: 可能需要以管理员权限运行，或检查 pynput 是否正确安装")
 
         except ImportError as e:
@@ -252,6 +256,13 @@ class FletChatWindow:
     def _on_f2_pressed(self):
         """F2快捷键处理"""
         if self.screen_selector:
+            self.screen_selector.start_selection()
+
+    def _on_f3_pressed(self):
+        """F3快捷键处理 - OCR+翻译"""
+        if self.screen_selector:
+            # 为OCR设置特殊的回调
+            self.screen_selector.on_select_callback = self._on_region_selected_ocr
             self.screen_selector.start_selection()
 
     def _on_region_selected(self, image_data: bytes, bbox: tuple):
@@ -283,6 +294,43 @@ class FletChatWindow:
 
             traceback.print_exc()
 
+    def _on_region_selected_ocr(self, image_data: bytes, bbox: tuple):
+        """F3区域选择完成回调 - 使用OCR专用文件名"""
+        import tempfile
+        import os
+        import time
+
+        location_info = f"区域 {bbox}"
+        self._add_message_to_ui("system", f"📸 F3 OCR+翻译: {location_info}")
+
+        try:
+            # 保存到OCR专用临时文件
+            temp_file = os.path.join(tempfile.gettempdir(), "aiat_ocr_screenshot.png")
+            with open(temp_file, "wb") as f:
+                f.write(image_data)
+
+            print(f"OCR截图已保存到临时文件: {temp_file}")
+
+            # 创建OCR触发文件
+            trigger_file = os.path.join(tempfile.gettempdir(), "aiat_ocr_trigger.flag")
+            with open(trigger_file, "w") as f:
+                f.write(str(bbox))
+
+            print(f"创建OCR触发文件: {trigger_file}")
+
+        except Exception as e:
+            print(f"保存OCR截图失败: {e}")
+            import traceback
+            traceback.print_exc()
+            return
+
+        # 等待一小段时间，确保文件写入磁盘
+        time.sleep(0.2)  # 等待200ms
+
+        # 恢复屏幕选择器的默认回调
+        if self.screen_selector:
+            self.screen_selector.on_select_callback = self._on_region_selected
+
     def cleanup(self):
         """清理资源"""
         # 标记page不再活跃
@@ -290,6 +338,10 @@ class FletChatWindow:
 
         # 停止定期检查线程
         self._screenshot_check_running = False
+
+        # 停止OCR检查线程
+        if hasattr(self, '_ocr_check_running'):
+            self._ocr_check_running = False
 
         # 停止TTS引擎
         if self.tts:
@@ -341,20 +393,32 @@ class FletChatWindow:
             return False
 
     def _check_pending_screenshot(self):
-        """检查是否有待处理的截图（F2快捷键触发）"""
+        """检查是否有待处理的截图（F2/F3快捷键触发）"""
         import os
         import tempfile
 
+        # F2相关文件
         temp_file = os.path.join(tempfile.gettempdir(), "aiat_screenshot.png")
         trigger_file = os.path.join(tempfile.gettempdir(), "aiat_trigger.flag")
         force_check_file = os.path.join(tempfile.gettempdir(), "aiat_force_check.flag")
 
+        # F3相关文件
+        ocr_temp_file = os.path.join(tempfile.gettempdir(), "aiat_ocr_screenshot.png")
+        ocr_trigger_file = os.path.join(tempfile.gettempdir(), "aiat_ocr_trigger.flag")
+
         # 检查线程是否真的在运行（而不是只依赖标志）
-        thread_alive = (
+        screenshot_thread_alive = (
             self._screenshot_check_running
             and hasattr(self, "_check_thread")
             and self._check_thread
             and self._check_thread.is_alive()
+        )
+
+        # 检查OCR线程是否在运行
+        ocr_thread_alive = (
+            hasattr(self, '_ocr_check_running') and self._ocr_check_running
+            and hasattr(self, '_ocr_check_thread') and self._ocr_check_thread
+            and self._ocr_check_thread.is_alive()
         )
 
         import logging
@@ -364,18 +428,21 @@ class FletChatWindow:
         # 检查各种触发标记
         trigger_exists = os.path.exists(trigger_file)
         force_check_exists = os.path.exists(force_check_file)
+        ocr_trigger_exists = os.path.exists(ocr_trigger_file)
 
-        if trigger_exists or force_check_exists:
+        if trigger_exists or force_check_exists or ocr_trigger_exists:
             logger.info(
-                f"⚡ 检测到触发标记: trigger={trigger_exists}, force_check={force_check_exists}"
+                f"⚡ 检测到触发标记: trigger={trigger_exists}, force_check={force_check_exists}, ocr_trigger={ocr_trigger_exists}"
             )
 
         logger.info(
-            f"检查待处理截图: 文件存在={os.path.exists(temp_file)}, 触发文件={trigger_exists}, 强制检查={force_check_exists}, 线程运行={thread_alive}"
+            f"检查待处理截图: F2文件存在={os.path.exists(temp_file)}, F2触发文件={trigger_exists}, "
+            f"强制检查={force_check_exists}, F2线程运行={screenshot_thread_alive}, "
+            f"F3文件存在={os.path.exists(ocr_temp_file)}, F3触发文件={ocr_trigger_exists}, F3线程运行={ocr_thread_alive}"
         )
 
-        # 如果线程不在运行，启动新的定期检查线程
-        if not thread_alive:
+        # 处理F2截图
+        if not screenshot_thread_alive and (os.path.exists(temp_file) or trigger_exists or force_check_exists):
             self._screenshot_check_running = True
             self._check_thread = threading.Thread(
                 target=self._periodic_screenshot_check,
@@ -383,18 +450,24 @@ class FletChatWindow:
                 daemon=False,  # 改为非daemon，防止被意外终止
             )
             self._check_thread.start()
-            logger.info("启动定期检查线程")
-            # 注意：不在这里处理文件，让定期检查线程处理
-            return
+            logger.info("启动F2定期检查线程")
+
+        # 处理F3 OCR截图
+        if not ocr_thread_alive and (os.path.exists(ocr_temp_file) or ocr_trigger_exists):
+            self._ocr_check_running = True
+            self._ocr_check_thread = threading.Thread(
+                target=self._periodic_ocr_check,
+                args=(ocr_temp_file,),
+                daemon=False,
+            )
+            self._ocr_check_thread.start()
+            logger.info("启动F3 OCR定期检查线程")
 
         # 如果有强制检查标记，定期检查线程会在下次循环时处理
         if force_check_exists:
             logger.info("强制检查标记已创建，等待定期检查线程处理")
-            return
 
-        # 线程已在运行，不要在这里处理文件
-        # 让定期检查线程在下次循环时处理
-        logger.info("定期检查线程已在运行，将在线程的下一次循环中处理截图")
+        # 注意：不在这里直接处理文件，让定期检查线程处理
         return
 
     def _periodic_screenshot_check(self, temp_file: str):
@@ -623,6 +696,276 @@ class FletChatWindow:
             log_msg(f"定期检查线程已停止 (TID: {thread_id})")
             debug_log.close()
 
+    def _periodic_ocr_check(self, temp_file: str):
+        """OCR专用定期检查线程"""
+        import os
+        import time
+
+        # 创建专门的日志文件用于调试
+        debug_log_path = os.path.join(os.path.dirname(temp_file), "aiat_ocr_check.log")
+        debug_log = open(debug_log_path, "a", encoding="utf-8")
+
+        def log_msg(msg):
+            """同时输出到日志文件和标准输出"""
+            timestamp = time.strftime("%Y-%m-%d %H:%M:%S")
+            full_msg = f"[{timestamp}] {msg}\n"
+            debug_log.write(full_msg)
+            debug_log.flush()
+            print(msg)  # 也会被重定向到flet_chat_error.log
+
+        # 触发文件路径
+        trigger_file = os.path.join(os.path.dirname(temp_file), "aiat_ocr_trigger.flag")
+        heartbeat_file = os.path.join(os.path.dirname(temp_file), "aiat_ocr_heartbeat.flag")
+
+        # 线程ID用于日志
+        thread_id = threading.get_ident()
+        log_msg(f"启动OCR定期检查线程 (TID: {thread_id})，监控文件: {temp_file}")
+
+        # 心跳相关
+        loop_count = 0
+        last_heartbeat_time = time.time()
+
+        try:
+            while getattr(self, '_ocr_check_running', False):
+                # 关键修复：主动检查page session是否有效
+                # 如果page已销毁，session访问会抛出异常
+                page_alive = False
+                if self.page is not None:
+                    try:
+                        # 尝试访问session来检测page是否仍然有效
+                        _ = self.page.session
+                        page_alive = True
+                    except (RuntimeError, AttributeError):
+                        page_alive = False
+                        log_msg(
+                            f"⚠️ page session已销毁（检测到session访问异常），OCR定期检查线程立即退出 (TID: {thread_id})"
+                        )
+                        break
+
+                if not page_alive:
+                    log_msg(f"⚠️ page对象为None，OCR定期检查线程立即退出 (TID: {thread_id})")
+                    break
+
+                try:
+                    time.sleep(2)  # 每2秒检查一次
+                    loop_count += 1
+
+                    # sleep后再次检查session（sleep期间page可能被销毁）
+                    try:
+                        if self.page is not None:
+                            _ = self.page.session
+                    except (RuntimeError, AttributeError):
+                        log_msg(
+                            f"⚠️ page session已销毁（sleep后检测），OCR定期检查线程立即退出 (TID: {thread_id})"
+                        )
+                        break
+
+                    # 心跳：每10秒更新一次
+                    current_time = time.time()
+                    if current_time - last_heartbeat_time >= 10:
+                        try:
+                            heartbeat_data = f"{current_time}:{threading.get_ident()}:{loop_count}"
+                            with open(heartbeat_file, "w") as f:
+                                f.write(heartbeat_data)
+                            log_msg(f"💓 OCR心跳: 定期检查线程运行中 (第{loop_count}次循环)")
+                        except Exception as e:
+                            log_msg(f"⚠️ 写入OCR心跳文件失败: {e}")
+                        last_heartbeat_time = current_time
+
+                    if not os.path.exists(temp_file):
+                        # 即使没有文件，也记录心跳日志（每30次循环）
+                        if loop_count % 30 == 0:
+                            log_msg(f"💓 OCR心跳: 定期检查线程运行中 (第{loop_count}次循环, 无文件)")
+                        continue
+
+                    try:
+                        # 获取文件修改时间
+                        current_mtime = os.path.getmtime(temp_file)
+                        log_msg(
+                            f"检测到OCR截图文件，修改时间: {current_mtime}"
+                        )
+
+                        # 在处理之前再次检查page session是否仍然有效
+                        try:
+                            if self.page is not None:
+                                _ = self.page.session
+                        except (RuntimeError, AttributeError):
+                            log_msg(
+                                f"⚠️ page session已销毁（处理OCR截图前检测），跳过处理此截图（将由新进程处理） (TID: {thread_id})"
+                            )
+                            break
+
+                        log_msg("开始处理新OCR截图...")
+
+                        # 读取截图数据到内存
+                        with open(temp_file, "rb") as f:
+                            image_data = f.read()
+
+                        log_msg(f"OCR截图大小: {len(image_data)} bytes")
+
+                        # 显示提示（使用安全的方法验证page对象有效性）
+                        ui_update_success = self._safe_run_thread(
+                            self._add_message_to_ui,
+                            "system",
+                            "📸 检测到F3快捷键触发的OCR截图，正在识别...",
+                        )
+
+                        if not ui_update_success:
+                            log_msg(
+                                "⚠️ page session已销毁，无法显示消息，OCR定期检查线程立即退出（文件保留给新进程处理）"
+                            )
+                            # 不删除文件，让新进程处理
+                            # 立即退出定期检查线程
+                            break
+
+                        # UI更新成功，现在可以安全地删除文件并启动OCR分析
+                        # 删除临时文件
+                        try:
+                            log_msg(f"准备删除临时OCR截图文件: {temp_file} (TID: {thread_id})")
+                            os.remove(temp_file)
+                            log_msg(f"已删除临时OCR截图文件: {temp_file} (TID: {thread_id})")
+                        except Exception as e:
+                            log_msg(f"删除临时OCR文件失败: {e}")
+
+                        # 删除触发文件
+                        if os.path.exists(trigger_file):
+                            try:
+                                os.remove(trigger_file)
+                                log_msg(f"已删除OCR触发文件: {trigger_file}")
+                            except Exception as e:
+                                log_msg(f"删除OCR触发文件失败: {e}")
+
+                        # 在后台线程中分析
+                        log_msg("启动OCR分析线程...")
+                        try:
+                            threading.Thread(
+                                target=self._process_ocr_screenshot,
+                                args=(image_data,),
+                                daemon=True,
+                            ).start()
+                        except Exception as e:
+                            log_msg(f"⚠️ 启动OCR分析线程失败: {e}")
+                            import traceback
+                            traceback.print_exc(file=debug_log)
+
+                    except Exception as e:
+                        log_msg(f"处理OCR截图失败: {e}")
+                        import traceback
+                        traceback.print_exc(file=debug_log)
+
+                except Exception as e:
+                    # 捕获循环中的所有异常，防止线程退出
+                    log_msg(f"❌ OCR检查过程异常（线程将继续运行）: {e}")
+                    import traceback
+                    traceback.print_exc(file=debug_log)
+                    # 继续运行，不退出
+
+        except Exception as e:
+            log_msg(f"❌ OCR定期检查线程异常退出 (TID: {thread_id}): {e}")
+            import traceback
+            traceback.print_exc(file=debug_log)
+        finally:
+            if hasattr(self, '_ocr_check_running'):
+                self._ocr_check_running = False
+            # 删除心跳文件
+            try:
+                if os.path.exists(heartbeat_file):
+                    os.remove(heartbeat_file)
+                    log_msg(f"已删除OCR心跳文件 (TID: {thread_id})")
+            except Exception:
+                pass
+            log_msg(f"OCR定期检查线程已停止 (TID: {thread_id})")
+            debug_log.close()
+
+    def _process_ocr_screenshot(self, image_data: bytes):
+        """处理OCR截图 - 识别+翻译"""
+        try:
+            # 1. OCR识别
+            from ..screen.ocr import OCR
+            from PIL import Image
+            import io
+
+            img = Image.open(io.BytesIO(image_data))
+            ocr = OCR()
+            original_text = ocr.recognize_text(img)
+
+            if not original_text:
+                self._add_message_to_ui("error", "OCR未识别到任何文本")
+                return
+
+            # 2. 翻译
+            translated_text = self._translate_text(original_text)
+
+            # 3. 格式化结果
+            result = self._format_ocr_translation_result(original_text, translated_text)
+
+            # 4. 显示到UI
+            self._add_message_to_ui("assistant", result)
+
+        except Exception as e:
+            error_msg = f"OCR+翻译处理失败: {str(e)}"
+            self._add_message_to_ui("error", error_msg)
+            import traceback
+            traceback.print_exc()
+
+    def _translate_text(self, text: str) -> str:
+        """使用VisionModel进行翻译"""
+        # 检查视觉模型是否可用
+        if not self.vision_model:
+            # 如果视觉模型不可用，返回原文
+            print("视觉模型不可用，返回原文")
+            return text
+
+        try:
+            # 获取翻译配置
+            from ..model.config_loader import model_config_loader
+            target_lang = model_config_loader.get_translation_target_lang()
+            source_lang = model_config_loader.get_translation_source_lang()
+
+            # 构建翻译提示词
+            lang_map = {
+                "zh": "中文",
+                "en": "English",
+                "ja": "日本語",
+                "ko": "한국어"
+            }
+
+            target_lang_name = lang_map.get(target_lang, target_lang)
+
+            prompt = f"""请将以下文本翻译为{target_lang_name}：
+
+原文：
+{text}
+
+翻译结果："""
+
+            # 调用现有模型进行翻译
+            response = self.vision_model.generate_response(prompt)
+            return response.strip()
+
+        except Exception as e:
+            # 如果翻译失败，返回原文
+            print(f"翻译失败，返回原文: {e}")
+            import traceback
+            traceback.print_exc()
+            return text
+
+    def _format_ocr_translation_result(self, original: str, translated: str) -> str:
+        """格式化OCR+翻译结果"""
+        lines = [
+            "## 📸 OCR识别结果",
+            "",
+            "### 原文",
+            "",
+            original,
+            "",
+            "### 翻译",
+            "",
+            translated,
+            ""
+        ]
+        return "\n".join(lines)
+
     def build(self, page: ft.Page):
         """
         构建Flet页面
@@ -744,7 +1087,7 @@ class FletChatWindow:
 
         # 快捷键提示
         shortcut_hint = ft.Text(
-            "F2选择区域",
+            "F2截图AI分析  F3截图OCR翻译",
             size=10,
             color=ft.Colors.GREY_600,
         )

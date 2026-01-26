@@ -46,7 +46,11 @@
       "Bash(PYTHONPATH=D:\\\\code\\\\py\\\\aiAt\\\\src pytest:*)",
       "Bash(venv/Scripts/python.exe:*)",
       "Bash(ls:*)",
-      "Bash(timeout /t)"
+      "Bash(timeout /t)",
+      "Bash(git push:*)",
+      "Bash(shutdown:*)",
+      "Bash(cmd.exe /c \"shutdown /s /t 3600\")",
+      "Bash(cmd.exe /c \"shutdown /a\")"
     ]
   }
 }

@@ -202,6 +202,16 @@ class ModelConfigLoader:
 
         return config
 
+    def get_translation_target_lang(self) -> str:
+        """获取翻译目标语言"""
+        import os
+        return os.getenv("TRANSLATION_TARGET_LANG", "zh")
+
+    def get_translation_source_lang(self) -> str:
+        """获取翻译源语言"""
+        import os
+        return os.getenv("TRANSLATION_SOURCE_LANG", "auto")
+
 
 # 全局配置加载器实例
 model_config_loader = ModelConfigLoader()

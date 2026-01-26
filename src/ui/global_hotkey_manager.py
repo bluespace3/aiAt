@@ -22,18 +22,19 @@ logger = logging.getLogger(__name__)
 class GlobalHotkeyManager:
     """全局快捷键管理器"""
 
-    def __init__(self, on_f2_callback: Callable[[], None] = None):
+    def __init__(self, hotkey_callbacks: dict = None):
         """
         初始化全局快捷键管理器
 
         Args:
-            on_f2_callback: F2键释放时的回调函数
+            hotkey_callbacks: 快捷键回调字典，如 {"f2": f2_callback, "f3": f3_callback}
         """
-        self.on_f2_callback = on_f2_callback
+        self.hotkey_callbacks = hotkey_callbacks or {}
         self.listener: Optional[keyboard.Listener] = None
 
-        # F2 键状态跟踪
+        # F2 和 F3 键状态跟踪
         self._f2_pressed = False
+        self._f3_pressed = False
         self._last_trigger_time = 0  # 上次触发时间（防抖）
         self._debounce_interval = 0.5  # 防抖间隔（秒）
 
@@ -116,6 +117,9 @@ class GlobalHotkeyManager:
             # 检测 F2 键按下
             if key == keyboard.Key.f2:
                 self._f2_pressed = True
+            # 检测 F3 键按下
+            elif key == keyboard.Key.f3:
+                self._f3_pressed = True
         except AttributeError:
             pass
 
@@ -143,9 +147,32 @@ class GlobalHotkeyManager:
                 self._last_trigger_time = current_time
 
                 # 触发回调
-                if self.on_f2_callback and not self._stopped:
+                f2_callback = self.hotkey_callbacks.get("f2")
+                if f2_callback and not self._stopped:
                     logger.info("F2 快捷键触发")
-                    self.on_f2_callback()
+                    f2_callback()
+
+            # 检测 F3 键释放
+            elif key == keyboard.Key.f3 and self._f3_pressed:
+                self._f3_pressed = False
+
+                # 防抖检查：避免短时间内重复触发
+                import time
+
+                current_time = time.time()
+                if current_time - self._last_trigger_time < self._debounce_interval:
+                    logger.info(
+                        f"F3 防抖：距离上次触发仅 {current_time - self._last_trigger_time:.2f} 秒，已忽略"
+                    )
+                    return
+
+                self._last_trigger_time = current_time
+
+                # 触发回调
+                f3_callback = self.hotkey_callbacks.get("f3")
+                if f3_callback and not self._stopped:
+                    logger.info("F3 快捷键触发")
+                    f3_callback()
 
         except AttributeError:
             pass
@@ -156,14 +183,14 @@ class GlobalHotkeyManager:
 
 
 # 便捷函数
-def create_global_hotkey_manager(on_f2_callback: Callable[[], None]) -> GlobalHotkeyManager:
+def create_global_hotkey_manager(hotkey_callbacks: dict = None) -> GlobalHotkeyManager:
     """
     创建全局快捷键管理器（便捷函数）
 
     Args:
-        on_f2_callback: F2键释放时的回调函数
+        hotkey_callbacks: 快捷键回调字典，如 {"f2": f2_callback, "f3": f3_callback}
 
     Returns:
         GlobalHotkeyManager 实例
     """
-    return GlobalHotkeyManager(on_f2_callback)
+    return GlobalHotkeyManager(hotkey_callbacks)

@@ -370,6 +370,22 @@ class RegexDefaults:
     IGNORECASE_FLAG: Final = 0  # re.IGNORECASE 将在使用时动态导入
 
 
+# ==================== 翻译配置 ====================
+class TranslationDefaults:
+    """翻译配置常量"""
+
+    # 默认翻译方向
+    DEFAULT_TARGET_LANG: Final[str] = "zh"  # 中文
+    DEFAULT_SOURCE_LANG: Final[str] = "auto"
+
+    # 支持的目标语言
+    SUPPORTED_TARGET_LANGUAGES: Final[dict] = {
+        "zh": "中文",
+        "en": "English",
+        "ja": "日本語",
+        "ko": "한국어"
+    }
+
 # ==================== 应用信息 ====================
 class AppInfo:
     """应用信息常量"""

@@ -226,15 +226,19 @@ class FloatingIcon:
             # 创建屏幕选择器
             self.screen_selector = ScreenSelector(on_select_callback=self._on_region_selected)
 
-            # 创建全局快捷键管理器
-            self.hotkey_manager = GlobalHotkeyManager(on_f2_callback=self._on_f2_pressed)
+            # 创建全局快捷键管理器，支持F2和F3
+            hotkey_callbacks = {
+                "f2": self._on_f2_pressed,
+                "f3": self._on_f3_pressed
+            }
+            self.hotkey_manager = GlobalHotkeyManager(hotkey_callbacks)
 
             # 启动监听
             success = self.hotkey_manager.start_listening()
             if success:
-                logger.info("全局快捷键监听已启动 (F2触发屏幕选择)")
+                logger.info("全局快捷键监听已启动 (F2/F3触发屏幕选择)")
             else:
-                logger.warning("全局快捷键监听启动失败，F2功能不可用")
+                logger.warning("全局快捷键监听启动失败，F2/F3功能不可用")
 
         except ImportError as e:
             logger.warning(f"全局快捷键功能初始化失败（需要安装 pynput）: {e}")
@@ -247,6 +251,14 @@ class FloatingIcon:
         """F2快捷键处理"""
         logger.info("F2 快捷键触发，启动屏幕选择")
         if self.screen_selector:
+            self.screen_selector.start_selection()
+
+    def _on_f3_pressed(self):
+        """F3快捷键处理 - OCR+翻译"""
+        logger.info("F3 快捷键触发，启动屏幕选择")
+        if self.screen_selector:
+            # 为OCR设置特殊的回调
+            self.screen_selector.on_select_callback = self._on_region_selected_ocr
             self.screen_selector.start_selection()
 
     def _on_region_selected(self, image_data: bytes, bbox: tuple):
@@ -265,7 +277,6 @@ class FloatingIcon:
             # 保存图片
             with open(temp_file, "wb") as f:
                 f.write(image_data)
-
             logger.info(f"截图已保存到临时文件: {temp_file}")
 
             # 创建触发文件，通知聊天窗口检查
@@ -322,3 +333,53 @@ class FloatingIcon:
                 logger.info("✓ 截图文件已被处理")
 
         self.root.after(2000, check_file_processed)
+
+    def _on_region_selected_ocr(self, image_data: bytes, bbox: tuple):
+        """F3区域选择完成回调 - 使用OCR专用文件名"""
+        import tempfile
+        import os
+        import time
+
+        logger.info(f"F3屏幕区域选择完成: {bbox}")
+
+        try:
+            # 保存到OCR专用临时文件
+            temp_file = os.path.join(tempfile.gettempdir(), "aiat_ocr_screenshot.png")
+            with open(temp_file, "wb") as f:
+                f.write(image_data)
+
+            logger.info(f"OCR截图已保存到临时文件: {temp_file}")
+
+            # 创建OCR触发文件
+            trigger_file = os.path.join(tempfile.gettempdir(), "aiat_ocr_trigger.flag")
+            with open(trigger_file, "w") as f:
+                f.write(str(bbox))
+
+            logger.info(f"创建OCR触发文件: {trigger_file}")
+
+        except Exception as e:
+            logger.error(f"保存OCR截图失败: {e}", exc_info=True)
+            return
+
+        # 检查心跳（如果回调函数有check_heartbeat方法）
+        heartbeat_ok = True
+        if self.on_click_callback and hasattr(self.on_click_callback, "__self__"):
+            try:
+                launcher = self.on_click_callback.__self__
+                if hasattr(launcher, "check_heartbeat"):
+                    heartbeat_ok = launcher.check_heartbeat()
+                    if not heartbeat_ok:
+                        logger.warning("⚠️ 子进程无心跳，将在通知时触发重启")
+            except Exception as e:
+                logger.debug(f"检查心跳失败: {e}")
+
+        # 通知子进程
+        logger.info("OCR截图已保存，等待聊天窗口处理...")
+        time.sleep(0.2)  # 等待200ms
+
+        if self.on_click_callback:
+            logger.info("通知聊天窗口检查OCR临时文件...")
+            self.root.after(100, self.on_click_callback)
+
+        # 恢复屏幕选择器的默认回调
+        self.screen_selector.on_select_callback = self._on_region_selected
